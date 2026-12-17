@@ -1,0 +1,74 @@
+import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { modelFiles, modelFolder, modelName } from './translation-model.mjs';
+
+const root = new URL('../', import.meta.url);
+const pages = process.argv.includes('--pages');
+const output = pages ? 'dist-pages/' : 'dist/';
+const dist = new URL(output, root);
+const packages = new URL('node_modules/', root);
+
+try {
+  await Promise.all(modelFiles.map(name => access(new URL(name, modelFolder))));
+} catch {
+  throw new Error('Run npm run setup:models to install the English-to-Bengali model.');
+}
+
+for (const name of ['vendor', 'vendor/ocr', 'vendor/translation', 'fonts', 'pdf-assets', 'licenses']) {
+  await mkdir(new URL(name, dist), { recursive: true });
+}
+for (const name of ['mark.svg', 'src']) {
+  await cp(new URL(name, root), new URL(name, dist), { recursive: true });
+}
+const index = await readFile(new URL('index.html', root), 'utf8');
+await writeFile(new URL('index.html', dist), pages ? index.replace('<html lang="bn">', '<html lang="bn" data-public-demo>') : index);
+for (const name of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
+  await cp(new URL(`pdfjs-dist/${name}`, packages), new URL(`pdf-assets/${name}`, dist), { recursive: true });
+}
+
+const assets = {
+  'pdfjs-dist/legacy/build/pdf.min.mjs': 'vendor/pdfjs.mjs',
+  'pdfjs-dist/legacy/build/pdf.worker.min.mjs': 'vendor/pdf.worker.mjs',
+  'pdf-lib/dist/pdf-lib.esm.min.js': 'vendor/pdf-lib.mjs',
+  '@kovapdf/bijoy-unicode/dist/esm/index.js': 'vendor/bijoy-unicode.mjs',
+  '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2': 'fonts/inter.woff2',
+  '@fontsource-variable/noto-sans-bengali/files/noto-sans-bengali-bengali-wght-normal.woff2': 'fonts/bengali.woff2',
+  'pdfjs-dist/LICENSE': 'licenses/pdfjs.txt',
+  'pdf-lib/LICENSE.md': 'licenses/pdf-lib.md',
+  'jszip/LICENSE.markdown': 'licenses/jszip.md',
+  'pako/LICENSE': 'licenses/pako.txt',
+  '@kovapdf/bijoy-unicode/LICENSE': 'licenses/bijoy-unicode.txt',
+  '@fontsource-variable/inter/LICENSE': 'licenses/inter.txt',
+  '@fontsource-variable/noto-sans-bengali/LICENSE': 'licenses/noto-sans-bengali.txt'
+};
+Object.assign(assets, {
+  'tesseract.js/dist/tesseract.esm.min.js': 'vendor/ocr/tesseract.mjs',
+  'tesseract.js/dist/worker.min.js': 'vendor/ocr/worker.min.js',
+  'tesseract.js/dist/worker.min.js.LICENSE.txt': 'vendor/ocr/worker.min.js.LICENSE.txt',
+  'tesseract.js/LICENSE.md': 'licenses/tesseract.txt',
+  'tesseract.js-core/LICENSE': 'licenses/tesseract-core.txt',
+  '@huggingface/transformers/LICENSE': 'licenses/transformers.txt',
+  'onnxruntime-web/dist/ort.wasm.bundle.min.mjs': 'vendor/translation/ort.mjs',
+  'onnxruntime-web/dist/ort-wasm-simd-threaded.mjs': 'vendor/translation/ort-wasm-simd-threaded.mjs',
+  'onnxruntime-web/dist/ort-wasm-simd-threaded.wasm': 'vendor/translation/ort-wasm-simd-threaded.wasm'
+});
+for (const language of ['ben', 'eng']) {
+  assets[`@tesseract.js-data/${language}/4.0.0_best_int/${language}.traineddata.gz`] =
+    `vendor/ocr/${language}.traineddata.gz`;
+}
+for (const variant of ['lstm', 'simd-lstm', 'relaxedsimd-lstm']) {
+  const file = `tesseract-core-${variant}.wasm.js`;
+  assets[`tesseract.js-core/${file}`] = `vendor/ocr/${file}`;
+}
+for (const [source, target] of Object.entries(assets)) {
+  await cp(new URL(source, packages), new URL(target, dist));
+}
+
+// JSZip publishes a UMD bundle. Give it an isolated CommonJS target and export it as a browser module.
+const jsZip = await readFile(new URL('jszip/dist/jszip.min.js', packages), 'utf8');
+await writeFile(new URL('vendor/jszip.mjs', dist), `const module = { exports: {} };\nconst exports = module.exports;\n${jsZip}\nexport default module.exports;\n`);
+const transformers = await readFile(new URL('@huggingface/transformers/dist/transformers.web.min.js', packages), 'utf8');
+await writeFile(new URL('vendor/translation/transformers.mjs', dist), transformers
+  .replaceAll('"onnxruntime-web/webgpu"', '"./ort.mjs"')
+  .replaceAll('"onnxruntime-common"', '"./ort.mjs"'));
+await cp(modelFolder, new URL(`translation-models/${modelName}/`, dist), { recursive: true });
+console.log(`Static site built in ${output}`);
