@@ -9,9 +9,9 @@ import { animateRoute, initMotion, observeReveals } from './motion.js';
 const main = document.querySelector('main');
 const languageButtons = Array.from(document.querySelectorAll('[data-lang]'));
 const publicDemo = document.documentElement.hasAttribute('data-public-demo');
-const indexedTools = tools
-  .filter(tool => !publicDemo || !tool.localWord)
-  .map(tool => ({ ...tool, terms: searchText(tool) }));
+const indexedTools = tools.map(tool => ({
+  ...tool, localWord: !publicDemo && tool.id === 'word-to-pdf', terms: searchText(tool)
+}));
 let language = 'bn';
 let mountedTool;
 let workspace;

@@ -66,6 +66,17 @@ for (const [source, target] of Object.entries(assets)) {
 // JSZip publishes a UMD bundle. Give it an isolated CommonJS target and export it as a browser module.
 const jsZip = await readFile(new URL('jszip/dist/jszip.min.js', packages), 'utf8');
 await writeFile(new URL('vendor/jszip.mjs', dist), `const module = { exports: {} };\nconst exports = module.exports;\n${jsZip}\nexport default module.exports;\n`);
+if (pages) {
+  const docx = await readFile(new URL('docx-preview/dist/docx-preview.min.mjs', packages), 'utf8');
+  await writeFile(new URL('vendor/docx-preview.mjs', dist), docx.replace(/(['"])jszip\1/, '"./jszip.mjs"'));
+  for (const [source, target] of Object.entries({
+    'html2canvas/dist/html2canvas.esm.js': 'vendor/html2canvas.mjs',
+    'html2canvas/LICENSE': 'licenses/html2canvas.txt',
+    'docx-preview/LICENSE': 'licenses/docx-preview.txt'
+  })) {
+    await cp(new URL(source, packages), new URL(target, dist));
+  }
+}
 const transformers = await readFile(new URL('@huggingface/transformers/dist/transformers.web.min.js', packages), 'utf8');
 await writeFile(new URL('vendor/translation/transformers.mjs', dist), transformers
   .replaceAll('"onnxruntime-web/webgpu"', '"./ort.mjs"')

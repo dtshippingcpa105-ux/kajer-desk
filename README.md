@@ -1,6 +1,6 @@
 # কাজের ডেস্ক
 
-বাংলা ও ইংরেজিতে দৈনন্দিন PDF, ছবি ও লেখার এগারোটি টুল। PDF থেকে Word, OCR ও অনুবাদসহ সাধারণ টুল ব্রাউজারেই চলে। Word থেকে PDF লোকাল Windows প্রিভিউয়ের Microsoft Word ইঞ্জিন ব্যবহার করে।
+বাংলা ও ইংরেজিতে দৈনন্দিন PDF, ছবি ও লেখার এগারোটি টুল। লাইভ সাইটে Word থেকে PDF, OCR ও অনুবাদসহ সব টুল ব্রাউজারেই চলে। লোকাল Windows প্রিভিউতে Word থেকে PDF করতে Microsoft Word ব্যবহার হয়।
 
 ## চালু করুন
 
@@ -26,7 +26,7 @@ npm start
 | চাকরির আবেদনের ফাইল | ছবি ও স্বাক্ষরের JPG, সংযুক্ত PDF ও ছবি থেকে সাজানো কাগজপত্রের PDF, এবং আলাদা বা ZIP ডাউনলোড। ছবি ও স্বাক্ষরের মাপ পরিবর্তনযোগ্য। সংযুক্ত PDF-এর জন্য আলাদা KB সীমা দেওয়া যায়। |
 | PDF পৃষ্ঠা সাজান | প্রিভিউ, ক্রম বদল, ঘোরানো, পৃষ্ঠা বাদ দেওয়া ও আলাদা PDF-সহ ZIP |
 | বিজয় ↔ ইউনিকোড | পেস্ট করা বাংলা লেখা দুই দিকে রূপান্তর ও ফলাফল কপি। পুরোনো বিজয় আউটপুট বাংলায় দেখতে গন্তব্য সফটওয়্যারে SutonnyMJ ফন্ট বেছে নিন। [কনভার্টারের লাইব্রেরি](https://github.com/KovaPDF/bijoy-unicode) |
-| Word ↔ PDF | ২০ MB পর্যন্ত DOCX থেকে PDF। একই ফন্ট ব্যবহারের জন্য সেটি লোকাল কম্পিউটারে ইনস্টল থাকতে হবে। নির্বাচনি‌যোগ্য লেখা ও ট্যাগ দেওয়া টেবিল PDF থেকে সম্পাদনাযোগ্য DOCX হয়। পৃষ্ঠার বিন্যাস পুনর্গঠিত হয়। [Microsoft Word PDF Export](https://learn.microsoft.com/en-us/office/vba/api/word.document.exportasfixedformat) · [PDF.js পৃষ্ঠা API](https://mozilla.github.io/pdf.js/api/draft/module-pdfjsLib-PDFPageProxy.html) |
+| Word ↔ PDF | লাইভ সাইটে ২০ MB পর্যন্ত DOCX থেকে সর্বোচ্চ ৪০ পৃষ্ঠার ছবিভিত্তিক PDF তৈরি হয়। অনুপস্থিত বাংলা ফন্টের জন্য Noto Sans Bengali ব্যবহার হয়। লোকাল Windows প্রিভিউতে নির্বাচনি‌যোগ্য লেখা ও মূল ফন্ট রক্ষার জন্য Microsoft Word ব্যবহার হয়। নির্বাচনি‌যোগ্য লেখা ও ট্যাগ দেওয়া টেবিল PDF থেকে সম্পাদনাযোগ্য DOCX হয়। [DOCX রেন্ডারার](https://github.com/VolodymyrBaydalka/docxjs) · [Microsoft Word PDF Export](https://learn.microsoft.com/en-us/office/vba/api/word.document.exportasfixedformat) |
 | OCR ও স্ক্যান অনুবাদ | JPG, PNG, WebP এবং PDF থেকে ছাপা বাংলা বা ইংরেজি লেখা বের করুন। ফল সম্পাদনা, কপি অথবা TXT ডাউনলোড করুন। ইংরেজি স্ক্যান সরাসরি বাংলায় অনুবাদ করা যায়। প্রতি স্ক্যানে সর্বোচ্চ ২০টি PDF পৃষ্ঠা। [Tesseract.js](https://github.com/naptha/tesseract.js) · [Paar অনুবাদ মডেল](https://huggingface.co/udgamlabs/Paar-en-bn) |
 
 প্রতি ইনপুট ফাইল সর্বোচ্চ ৪০ MB, একবারে মোট ৮০ MB এবং PDF প্রসেসিংয়ে সর্বোচ্চ ১২০ পৃষ্ঠা। ছবিভিত্তিক PDF কমপ্রেশনে লেখা নির্বাচন ও ফরমের ইন্টার‍্যাক্টিভ সুবিধা হারায়। সীমার মধ্যে ফাইল তৈরি করা না গেলে টুলটি তা জানায়। বাংলা নম্বরও মাপ, পৃষ্ঠা রেঞ্জ ও KB সীমায় ব্যবহার করা যায়।
@@ -35,10 +35,12 @@ npm start
 
 `npm test` একটি লোকাল প্রিভিউ চালু করে। Windows-এ Microsoft Edge ও Microsoft Word দিয়ে নমুনা ফাইল, বাংলা ফন্ট, টেবিল ও স্ক্যান অনুবাদ যাচাই করে। `BROWSER_PATH`-এ অন্য Chromium-ভিত্তিক ব্রাউজারের পথ দেওয়া যায়।
 
+`npm run test:pages-word` দিয়ে লাইভ বিল্ডের Word থেকে PDF টুলে মোবাইল ভিউ, বাংলা ফন্ট, টেবিল, একাধিক পৃষ্ঠার প্রিভিউ ও PDF ডাউনলোড যাচাই করা যায়।
+
 ## GitHub Pages ডেমো
 
 [কাজের ডেস্কের লাইভ ডেমো](https://dtshippingcpa105-ux.github.io/kajer-desk/)
 
-`npm run build:pages` ব্রাউজারে চলা ১০টি টুল নিয়ে `dist-pages/` তৈরি করে। Word থেকে PDF টুলটি Windows-এর লোকাল সংস্করণে পাওয়া যাবে।
+`npm run build:pages` ব্রাউজারে চলা ১১টি টুল নিয়ে `dist-pages/` তৈরি করে।
 
 Repository-র **Settings → Pages → Source**-এ **GitHub Actions** নির্বাচন করুন। `main`-এ push বা merge হলে [প্রকাশের workflow](.github/workflows/pages.yml) মডেলসহ ডেমো তৈরি করে একই Pages ঠিকানায় প্রকাশ করে। প্রয়োজনে **Actions → Publish Kajer Desk demo → Run workflow** থেকে `main`-এর বিল্ড চালানো যায়।

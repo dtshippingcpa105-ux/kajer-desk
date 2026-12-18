@@ -191,7 +191,7 @@ function jobImage(slot, width, height, limit) {
   </section>`;
 }
 
-function settings(id) {
+function settings({ id, localWord }) {
   const options = {
     'compress-pdf': `${select('mode', 'mode', [['balanced', 'balanced'], ['strong', 'strong'], ['high', 'high'], ['preserve', 'preserve']])}
       <p class="field-note" data-mode-hint data-t="rasterHint"></p>
@@ -204,7 +204,7 @@ function settings(id) {
       ${select('orientation', 'orientation', [['auto', 'auto'], ['portrait', 'portrait'], ['landscape', 'landscape']])}
       ${numeric('margin', 'margin', { value: 8, min: 0, max: 24 })}`,
     'merge-pdf': '<p class="field-note" data-t="mergeTip"></p>',
-    'word-to-pdf': '<p class="field-note" data-t="wordToPdfHint"></p>',
+    'word-to-pdf': `<p class="field-note" data-t="${localWord ? 'wordToPdfHint' : 'wordBrowserHint'}"></p>`,
     'pdf-to-word': '<p class="field-note" data-t="pdfToWordHint"></p><a class="back-link" href="#scan-text" data-t="scan-text"></a>',
     'pdf-to-jpg': `<label class="field">${label('pages')}<input type="text" name="pages" placeholder="1, 3–5" aria-describedby="page-range-help"></label>
       <p id="page-range-help" class="field-note" data-t="pageRangeHint"></p>
@@ -285,7 +285,7 @@ export function workspaceView(tool) {
           </div>
           <aside class="settings" aria-labelledby="settings-title">
             <h2 id="settings-title" data-t="optionTitle"></h2>
-            <div class="fields">${settings(tool.id)}</div>
+            <div class="fields">${settings(tool)}</div>
             <button type="submit" class="button process">${label(`${tool.id}Process`)}${icon('arrow')}</button>
             <p class="status" data-status role="status" aria-live="polite" hidden></p>
             <div class="settings-privacy">${icon('shield')}${label(tool.localWord ? 'wordLocal' : 'onDevice')}</div>

@@ -301,7 +301,7 @@ export function mountWorkspace(form, tool, locale) {
     const { multiple, kind, decode } = slotSpecs[slot];
     const combined = multiple ? [...files.get(slot).map(item => item.file), ...incoming] : incoming;
     if (incoming.some(file => !fileAccepted(file, kind))) return report(wrongFile[kind], true);
-    if (tool.localWord && incoming.some(file => file.size > 20_000_000)) return report('wordTooLarge', true);
+    if (tool.input === 'word' && incoming.some(file => file.size > 20_000_000)) return report('wordTooLarge', true);
     if (!withinByteLimit(slot, combined)) {
       return report('tooLarge', true);
     }
@@ -454,6 +454,10 @@ export function mountWorkspace(form, tool, locale) {
         return [await pdfToDocx(file, progress('rendering'))];
       }
       case 'word-to-pdf': {
+        if (!tool.localWord) {
+          const { docxToPdf } = await import('./docx-to-pdf.js');
+          return [await docxToPdf(file, progress('rendering'), cancellation.signal)];
+        }
         const response = await fetch(new URL(`./api/${tool.id}`, document.baseURI), {
           method: 'POST', body: file, signal: cancellation.signal,
           headers: { 'X-Kajer-Desk': 'word-conversion', 'Content-Type': 'application/octet-stream' }
