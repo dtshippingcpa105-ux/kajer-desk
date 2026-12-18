@@ -8,7 +8,16 @@
   "display": "standalone",
   "background_color": "#f7f8f4",
   "theme_color": "#123629",
+  "share_target": {
+    "action": "./receive-scan",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [{ "name": "files", "accept": ["image/*", "application/pdf", ".pdf"] }]
+    }
+  },
   "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
     { "src": "mark.svg", "sizes": "any", "type": "image/svg+xml" }
   ]

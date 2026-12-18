@@ -2,6 +2,9 @@ import { icon } from './icons.js';
 import { searchText, tools, translate } from './content.js';
 import { converterView, mountConverter } from './converter.js';
 import { mountScan, scanView } from './scan.js';
+import { mountScanner } from './scanner.js';
+import { scannerView } from './scanner-view.js';
+import { registerDesk } from './pwa.js';
 import { mountWorkspace } from './workspace.js';
 import { cardView, homeView, relatedView, workspaceView } from './views.js';
 import { animateRoute, initMotion, observeReveals } from './motion.js';
@@ -75,6 +78,9 @@ function renderRoute(initial = false) {
     } else if (nextTool?.id === 'scan-text') {
       main.innerHTML = scanView(nextTool);
       workspace = mountScan(main.querySelector('form'), locale);
+    } else if (nextTool?.id === 'document-scanner') {
+      main.innerHTML = scannerView(nextTool);
+      workspace = mountScanner(main.querySelector('.document-scanner'), locale);
     } else if (nextTool) {
       main.innerHTML = workspaceView(nextTool);
       workspace = mountWorkspace(main.querySelector('form'), nextTool, locale);
@@ -132,3 +138,4 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') setM
 window.addEventListener('hashchange', () => { setMenu(false); renderRoute(); });
 initMotion();
 renderRoute(true);
+registerDesk();

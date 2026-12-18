@@ -122,7 +122,7 @@ try {
   const run = () => page.locator('button[type=submit]').click();
   await page.goto(origin);
   assert.equal(await page.locator('html').getAttribute('lang'), 'bn');
-  assert.equal(await page.locator('.tool-card').count(), 11);
+  assert.equal(await page.locator('.tool-card').count(), 12);
   await page.locator('#tool-search').fill('teletalk');
   assert.equal(await page.locator('.tool-card').count(), 1);
   await page.locator('#tool-search').clear();
@@ -410,7 +410,7 @@ try {
     await page.setViewportSize({ ...mobile, width });
     for (const lang of ['bn', 'en']) {
       await page.locator(`[data-lang=${lang}]`).click();
-      for (const id of ['compress-pdf', 'image-to-pdf', 'merge-pdf', 'pdf-to-jpg', 'resize-image', 'job-photo', 'organize-pdf', 'bijoy-unicode', 'word-to-pdf', 'pdf-to-word', 'scan-text']) {
+      for (const id of ['document-scanner', 'compress-pdf', 'image-to-pdf', 'merge-pdf', 'pdf-to-jpg', 'resize-image', 'job-photo', 'organize-pdf', 'bijoy-unicode', 'word-to-pdf', 'pdf-to-word', 'scan-text']) {
         await route(id);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width} ${lang} ${id}`);
       }

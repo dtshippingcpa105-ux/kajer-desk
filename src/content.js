@@ -1,4 +1,7 @@
+import { scannerCopy } from './scanner-copy.js';
+
 export const tools = [
+  { id: 'document-scanner', category: 'pdf', color: 'mint', icon: 'scan' },
   { id: 'compress-pdf', category: 'pdf', color: 'peach', icon: 'compress', input: 'pdf' },
   { id: 'image-to-pdf', category: 'pdf', color: 'lavender', icon: 'imagePdf', input: 'image', multiple: true },
   { id: 'merge-pdf', category: 'pdf', color: 'sky', icon: 'merge', input: 'pdf', multiple: true },
@@ -13,6 +16,7 @@ export const tools = [
 ];
 
 const copy = {
+  ...scannerCopy,
   brand: ['কাজের ডেস্ক', 'Kajer Desk'],
   siteTitle: ['কাজের ডেস্ক · PDF, ছবি ও লেখার টুল', 'Kajer Desk · PDF, image and text tools'],
   skip: ['মূল অংশে যান', 'Skip to content'],
@@ -285,7 +289,8 @@ export function searchText(tool) {
     'bijoy-unicode': 'bijoy to unicode unicode to bijoy sutonnymj ansi bangla font converter বিজয় টেক্সট বাংলা কনভার্ট',
     'word-to-pdf': 'docx word to pdf office converter ওয়ার্ড ডকুমেন্ট',
     'pdf-to-word': 'pdf to word docx editable converter ওয়ার্ড ডকুমেন্ট',
-    'scan-text': 'ocr google lens scan translate image to text english to bengali বাংলা অনুবাদ ছবি থেকে লেখা'
+    'scan-text': 'ocr google lens scan translate image to text english to bengali বাংলা অনুবাদ ছবি থেকে লেখা',
+    'document-scanner': 'camera scan document searchable pdf ocr qr barcode id nid signature scanner ক্যামেরা স্ক্যান সই স্বাক্ষর আইডি'
   };
   return ['bn', 'en']
     .flatMap(language => [translate(language, tool.id), translate(language, `${tool.id}Desc`)])

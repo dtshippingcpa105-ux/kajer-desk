@@ -1,6 +1,7 @@
 import { icon } from './icons.js';
 import { escapeHtml } from './views.js';
 import { mountResultPreview } from './result-preview.js';
+import { takeJobSignature } from './scanner-handoff.js';
 import {
   ToolError, compressPdf, decodeImage, fileName, imageDimensions, imagesToPdf, isPdfFile, makeZip,
   mergePdfs, openRenderedPdf, organizePdf, paintImage, pdfToJpg, prepareJobDocuments,
@@ -591,6 +592,11 @@ export function mountWorkspace(form, tool, locale) {
       if (active) syncBusy();
     }
   });
+
+  if (tool.id === 'job-photo') {
+    const signature = takeJobSignature();
+    if (signature) queueMicrotask(() => { if (active) void addFiles('signature', [signature]); });
+  }
 
   return {
     refresh,

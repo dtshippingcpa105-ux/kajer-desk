@@ -1,4 +1,5 @@
-import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { modelFiles, modelFolder, modelName } from './translation-model.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -16,7 +17,7 @@ try {
 for (const name of ['vendor', 'vendor/ocr', 'vendor/translation', 'fonts', 'pdf-assets', 'licenses']) {
   await mkdir(new URL(name, dist), { recursive: true });
 }
-for (const name of ['mark.svg', 'src', 'og-image.png', 'icon-512.png', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml']) {
+for (const name of ['mark.svg', 'src', 'og-image.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml']) {
   await cp(new URL(name, root), new URL(name, dist), { recursive: true });
 }
 const index = await readFile(new URL('index.html', root), 'utf8');
@@ -66,6 +67,14 @@ for (const [source, target] of Object.entries(assets)) {
 // JSZip publishes a UMD bundle. Give it an isolated CommonJS target and export it as a browser module.
 const jsZip = await readFile(new URL('jszip/dist/jszip.min.js', packages), 'utf8');
 await writeFile(new URL('vendor/jszip.mjs', dist), `const module = { exports: {} };\nconst exports = module.exports;\n${jsZip}\nexport default module.exports;\n`);
+for (const [pkg, source, target] of [
+  ['@techstark/opencv-js', 'dist/opencv.js', 'opencv'],
+  ['@zxing/library', 'umd/index.min.js', 'zxing']
+]) {
+  const bundle = await readFile(new URL(`${pkg}/${source}`, packages), 'utf8');
+  await writeFile(new URL(`vendor/${target}.mjs`, dist), `const module = { exports: {} };\nconst exports = module.exports;\n${bundle}\nexport default module.exports;\n`);
+  await cp(new URL(`${pkg}/LICENSE`, packages), new URL(`licenses/${target}.txt`, dist));
+}
 if (pages) {
   const docx = await readFile(new URL('docx-preview/dist/docx-preview.min.mjs', packages), 'utf8');
   await writeFile(new URL('vendor/docx-preview.mjs', dist), docx.replace(/(['"])jszip\1/, '"./jszip.mjs"'));
@@ -82,4 +91,21 @@ await writeFile(new URL('vendor/translation/transformers.mjs', dist), transforme
   .replaceAll('"onnxruntime-web/webgpu"', '"./ort.mjs"')
   .replaceAll('"onnxruntime-common"', '"./ort.mjs"'));
 await cp(modelFolder, new URL(`translation-models/${modelName}/`, dist), { recursive: true });
+const shell = ['./', 'mark.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'fonts/inter.woff2', 'fonts/bengali.woff2',
+  ...(await readdir(new URL('src/', root))).map(name => `src/${name}`)];
+const scannerAssets = ['vendor/opencv.mjs', 'vendor/zxing.mjs', 'vendor/pdf-lib.mjs', 'vendor/pdfjs.mjs', 'vendor/pdf.worker.mjs',
+  ...(await readdir(new URL('vendor/ocr/', dist))).map(name => `vendor/ocr/${name}`)];
+for (const directory of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
+  const path = `pdf-assets/${directory}/`;
+  scannerAssets.push(...(await readdir(new URL(path, dist))).map(name => path + name));
+}
+const worker = await readFile(new URL('sw.js', root), 'utf8');
+const hash = createHash('sha256').update(worker).update(index).update(pages ? 'pages' : 'preview');
+for (const path of ['package-lock.json', ...shell.filter(name => name !== './' && !name.startsWith('fonts/'))]) {
+  hash.update(await readFile(new URL(path, root)));
+}
+await writeFile(new URL('sw.js', dist), worker
+  .replace("/* build id */ 'local'", JSON.stringify(hash.digest('hex').slice(0, 16)))
+  .replace('/* shell assets */ []', JSON.stringify(shell))
+  .replace('/* scanner assets */ []', JSON.stringify(scannerAssets)));
 console.log(`Static site built in ${output}`);

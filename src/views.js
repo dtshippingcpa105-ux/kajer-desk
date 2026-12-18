@@ -8,10 +8,11 @@ export function escapeHtml(value) {
   })[character]);
 }
 
-export const popularTools = ['job-photo', 'compress-pdf', 'bijoy-unicode'];
+export const popularTools = ['document-scanner', 'job-photo', 'compress-pdf', 'bijoy-unicode'];
 const featuredTools = ['job-photo', 'bijoy-unicode'];
 
 const related = {
+  'document-scanner': ['job-photo', 'scan-text', 'compress-pdf'],
   'compress-pdf': ['merge-pdf', 'job-photo', 'organize-pdf'],
   'image-to-pdf': ['compress-pdf', 'merge-pdf', 'resize-image'],
   'merge-pdf': ['compress-pdf', 'organize-pdf', 'image-to-pdf'],
@@ -50,7 +51,7 @@ export function homeView(publicDemo = false, toolTotal = 0) {
         <p class="reveal-up" data-t="heroDescription"></p>
         <div class="hero-actions reveal-up">
           <a class="button primary shine" href="#tools">${label('browse')} ${icon('arrow')}</a>
-          <a class="button ghost" href="#job-photo">${icon('id')}${label('featuredCta')}</a>
+          <a class="button ghost" href="#document-scanner">${icon('scan')}${label('document-scanner')}</a>
         </div>
         <ul class="hero-chips" role="list">
           <li style="--i:0">${icon('check')}${label('chipFree')}</li>

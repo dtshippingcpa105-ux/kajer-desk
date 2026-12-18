@@ -1,26 +1,10 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, devices } from 'playwright-core';
 import { PDFDocument } from 'pdf-lib';
 import { makeWordFixture } from './office-fixtures.mjs';
-
-function servePages() {
-  const mime = { css: 'text/css', html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', svg: 'image/svg+xml', woff2: 'font/woff2' };
-  const server = createServer(async (request, response) => {
-    const path = new URL(request.url, 'http://localhost').pathname;
-    if (request.method !== 'GET' || !path.startsWith('/kajer-desk/')) return response.writeHead(404).end();
-    const file = path.slice('/kajer-desk/'.length) || 'index.html';
-    try {
-      const bytes = await readFile(new URL(`../dist-pages/${file}`, import.meta.url));
-      response.writeHead(200, { 'Content-Type': mime[file.split('.').pop()] ?? 'application/octet-stream' }).end(bytes);
-    } catch {
-      response.writeHead(404).end();
-    }
-  });
-  return server.listen(0, '127.0.0.1');
-}
+import { servePages } from './pages-test-server.mjs';
 
 const publicUrl = process.argv[2];
 const server = publicUrl ? undefined : servePages();

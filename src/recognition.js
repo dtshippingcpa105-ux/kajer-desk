@@ -4,6 +4,30 @@ const assetRoot = new URL('../vendor/ocr/', import.meta.url);
 const maxPixels = 2800;
 const maxScanPages = 20;
 
+export async function openRecognitionWorker(languages, onProgress) {
+  const { default: tesseract } = await import('../vendor/ocr/tesseract.mjs');
+  const worker = await tesseract.createWorker(languages.split('+'), 1, {
+    workerPath: new URL('worker.min.js', assetRoot).href,
+    langPath: assetRoot.href,
+    corePath: assetRoot.href,
+    workerBlobURL: false,
+    logger: message => {
+      if (message.status === 'recognizing text') onProgress(message.progress);
+    }
+  });
+  try {
+    await worker.setParameters({
+      tessedit_pageseg_mode: tesseract.PSM.AUTO,
+      preserve_interword_spaces: '1',
+      user_defined_dpi: '300'
+    });
+    return worker;
+  } catch (error) {
+    await worker.terminate().catch(() => {});
+    throw error;
+  }
+}
+
 function prepareImage(image) {
   const { width, height } = imageDimensions(image);
   const longest = Math.max(width, height);
@@ -34,24 +58,10 @@ export async function recognizeText(file, languages, range, onProgress, signal) 
     total = pages.length;
     if (!source) image = await decodeImage(file);
     signal.throwIfAborted();
-    const { default: tesseract } = await import('../vendor/ocr/tesseract.mjs');
-    worker = await tesseract.createWorker(languages.split('+'), 1, {
-      workerPath: new URL('worker.min.js', assetRoot).href,
-      langPath: assetRoot.href,
-      corePath: assetRoot.href,
-      workerBlobURL: false,
-      logger: message => {
-        if (message.status === 'recognizing text') onProgress(current, total, message.progress);
-      }
-    });
+    worker = await openRecognitionWorker(languages, progress => onProgress(current, total, progress));
     signal.throwIfAborted();
     signal.addEventListener('abort', abort, { once: true });
     const cancelled = new Promise((_, reject) => { rejectCancellation = reject; });
-    await Promise.race([cancelled, worker.setParameters({
-      tessedit_pageseg_mode: tesseract.PSM.AUTO,
-      preserve_interword_spaces: '1',
-      user_defined_dpi: '300'
-    })]);
     const results = [];
     for (const [index, page] of pages.entries()) {
       signal.throwIfAborted();
