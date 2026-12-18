@@ -3,7 +3,8 @@ import { searchText, tools, translate } from './content.js';
 import { converterView, mountConverter } from './converter.js';
 import { mountScan, scanView } from './scan.js';
 import { mountWorkspace } from './workspace.js';
-import { cardView, homeView, workspaceView } from './views.js';
+import { cardView, homeView, relatedView, workspaceView } from './views.js';
+import { animateRoute, initMotion, observeReveals } from './motion.js';
 
 const main = document.querySelector('main');
 const languageButtons = Array.from(document.querySelectorAll('[data-lang]'));
@@ -40,7 +41,7 @@ function renderTools() {
     (filter === 'all' || tool.category === filter) && words.every(word => tool.terms.includes(word))
   );
   main.querySelector('.tool-grid').innerHTML = list.length
-    ? list.map(tool => cardView(tool, t)).join('')
+    ? list.map((tool, index) => cardView(tool, t, index)).join('')
     : `<p class="no-tools">${t('empty')}</p>`;
   main.querySelector('.tool-count').textContent = list.length === 1
     ? t('oneTool') : t('resultCount', { count: number(list.length) });
@@ -58,6 +59,7 @@ function refresh() {
   apply(document);
   if (workspace) workspace.refresh();
   else renderTools();
+  observeReveals(main, number);
 }
 
 function renderRoute(initial = false) {
@@ -78,9 +80,11 @@ function renderRoute(initial = false) {
       workspace = mountWorkspace(main.querySelector('form'), nextTool, locale);
     } else {
       workspace = undefined;
-      main.innerHTML = homeView(publicDemo);
+      main.innerHTML = homeView(publicDemo, indexedTools.length);
       main.querySelector('#tool-search').value = query;
     }
+    if (nextTool) main.insertAdjacentHTML('beforeend', relatedView(nextTool, indexedTools));
+    animateRoute(main);
   }
   refresh();
   if (!mountedTool && (requested === 'tools' || requested === 'privacy')) {
@@ -118,5 +122,13 @@ main.addEventListener('input', event => {
   query = event.target.value;
   renderTools();
 });
-window.addEventListener('hashchange', () => renderRoute());
+const menuToggle = document.querySelector('.menu-toggle');
+const setMenu = open => {
+  menuToggle.setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('menu-open', open);
+};
+menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') setMenu(false); });
+window.addEventListener('hashchange', () => { setMenu(false); renderRoute(); });
+initMotion();
 renderRoute(true);

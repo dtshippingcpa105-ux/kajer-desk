@@ -8,30 +8,80 @@ export function escapeHtml(value) {
   })[character]);
 }
 
-export function homeView(publicDemo = false) {
+export const popularTools = ['job-photo', 'compress-pdf', 'bijoy-unicode'];
+const featuredTools = ['job-photo', 'bijoy-unicode'];
+
+const related = {
+  'compress-pdf': ['merge-pdf', 'job-photo', 'organize-pdf'],
+  'image-to-pdf': ['compress-pdf', 'merge-pdf', 'resize-image'],
+  'merge-pdf': ['compress-pdf', 'organize-pdf', 'image-to-pdf'],
+  'pdf-to-jpg': ['resize-image', 'organize-pdf', 'image-to-pdf'],
+  'resize-image': ['job-photo', 'image-to-pdf', 'compress-pdf'],
+  'job-photo': ['resize-image', 'compress-pdf', 'image-to-pdf'],
+  'organize-pdf': ['merge-pdf', 'compress-pdf', 'pdf-to-jpg'],
+  'bijoy-unicode': ['scan-text', 'pdf-to-word', 'job-photo'],
+  'word-to-pdf': ['compress-pdf', 'merge-pdf', 'pdf-to-word'],
+  'pdf-to-word': ['scan-text', 'bijoy-unicode', 'compress-pdf'],
+  'scan-text': ['bijoy-unicode', 'pdf-to-word', 'pdf-to-jpg']
+};
+
+export function relatedView(tool, available) {
+  const ids = (related[tool.id] ?? []).filter(id => available.some(item => item.id === id));
+  if (!ids.length) return '';
+  return `<section class="related" aria-labelledby="related-title">
+    <h2 id="related-title" data-t="relatedTitle"></h2>
+    <div class="related-list">${ids.map((id, index) => {
+      const item = available.find(entry => entry.id === id);
+      return `<a class="related-card" href="#${id}" style="--i:${index}">
+        <span class="tool-icon ${item.color}">${icon(item.icon)}</span>
+        <span><strong data-t="${id}"></strong><small data-t="${id}Desc"></small></span>
+        <span class="card-arrow">${icon('arrow')}</span>
+      </a>`;
+    }).join('')}</div>
+  </section>`;
+}
+
+export function homeView(publicDemo = false, toolTotal = 0) {
   return `
     <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"><i></i><i></i></div>
       <div class="hero-content">
-        <h1 id="hero-title">${label('heroFirst')} ${label('heroSecond', 'hero-accent')}</h1>
-        <p data-t="heroDescription"></p>
-        <div class="hero-actions">
-          <a class="button primary" href="#tools">${label('browse')} ${icon('arrow')}</a>
-          <span class="hero-privacy">${icon('shield')} ${label('localShort')}</span>
+        <h1 id="hero-title">${label('heroFirst', 'reveal-line')} ${label('heroSecond', 'hero-accent reveal-line')}</h1>
+        <p class="reveal-up" data-t="heroDescription"></p>
+        <div class="hero-actions reveal-up">
+          <a class="button primary shine" href="#tools">${label('browse')} ${icon('arrow')}</a>
+          <a class="button ghost" href="#job-photo">${icon('id')}${label('featuredCta')}</a>
         </div>
+        <ul class="hero-chips" role="list">
+          <li style="--i:0">${icon('check')}${label('chipFree')}</li>
+          <li style="--i:1">${icon('check')}${label('chipNoSignup')}</li>
+          <li style="--i:2">${icon('shield')}${label('chipNoUpload')}</li>
+        </ul>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="art-orbit orbit-wide"></div><div class="art-orbit orbit-small"></div>
-        <span class="art-spark spark-top">✦</span><span class="art-spark spark-bottom">✧</span>
-        <div class="art-back"><i></i><i></i><i></i></div>
-        <div class="art-paper">
-          <div class="paper-corner"></div>
-          <div class="paper-icon">${icon('file')}</div>
-          <span class="paper-line line-long"></span><span class="paper-line"></span><span class="paper-line line-short"></span>
-          <b>PDF</b>
+        <div class="art-stage">
+          <div class="art-orbit orbit-wide"><span class="orbit-dot"></span></div>
+          <div class="art-orbit orbit-small"><span class="orbit-dot"></span></div>
+          <span class="art-spark spark-top">✦</span><span class="art-spark spark-bottom">✧</span><span class="art-spark spark-mid">✦</span>
+          <div class="art-back float-b"><i></i><i></i><i></i></div>
+          <div class="art-paper float-a">
+            <div class="paper-corner"></div>
+            <div class="paper-icon">${icon('file')}</div>
+            <span class="paper-line line-long"></span><span class="paper-line"></span><span class="paper-line line-short"></span>
+            <b>PDF</b>
+            <span class="scan-beam"></span>
+          </div>
+          <div class="art-image float-c">${icon('image')}</div>
+          <div class="art-size"><span class="size-old">2.4 MB</span>${icon('arrow')}<span class="size-new">198 KB</span></div>
+          <div class="art-check">${icon('check')}</div>
         </div>
-        <div class="art-image">${icon('image')}</div>
-        <div class="art-check">${icon('check')}</div>
       </div>
+    </section>
+    <section class="stats" aria-label="Kajer Desk">
+      <div class="stat"><strong data-count="${toolTotal}">${toolTotal}</strong><span data-t="statTools"></span></div>
+      <div class="stat"><strong data-count="100" data-suffix="%">100%</strong><span data-t="statPrivate"></span></div>
+      <div class="stat"><strong data-count="2">2</strong><span data-t="statLang"></span></div>
+      <div class="stat stat-flow"><span class="flow-label">${icon('shield')}<span data-t="onDevice"></span></span><span class="flow-track" aria-hidden="true"><i></i></span></div>
     </section>
     <section class="library" id="tools" aria-labelledby="tools-title" tabindex="-1">
       <div class="library-heading">
@@ -52,15 +102,27 @@ export function homeView(publicDemo = false) {
       </div>
       <div class="tool-grid"></div>
     </section>
-    <section id="privacy" class="privacy" tabindex="-1" aria-labelledby="privacy-title">
+    <section class="steps" aria-labelledby="steps-title" data-reveal>
+      <div class="steps-head"><h2 id="steps-title" data-t="stepsTitle"></h2><p data-t="stepsLead"></p></div>
+      <ol class="steps-list">
+        <li style="--i:0"><span class="step-icon">${icon('upload')}</span><strong data-t="step1"></strong><p data-t="step1Desc"></p></li>
+        <li style="--i:1"><span class="step-icon">${icon('crop')}</span><strong data-t="step2"></strong><p data-t="step2Desc"></p></li>
+        <li style="--i:2"><span class="step-icon">${icon('download')}</span><strong data-t="step3"></strong><p data-t="step3Desc"></p></li>
+      </ol>
+    </section>
+    <section id="privacy" class="privacy" tabindex="-1" aria-labelledby="privacy-title" data-reveal>
       <div class="privacy-icon">${icon('shield')}</div>
       <div><h2 id="privacy-title" data-t="privacyTitle"></h2><p data-t="${publicDemo ? 'demoPrivacy' : 'privacyDetail'}"></p></div>
     </section>`;
 }
 
-export function cardView(tool, t) {
-  return `<a class="tool-card" href="#${tool.id}">
+export function cardView(tool, t, index = 0) {
+  const popular = popularTools.includes(tool.id);
+  const featured = featuredTools.includes(tool.id);
+  return `<a class="tool-card${popular ? ' is-popular' : ''}${featured ? ' is-featured' : ''}" href="#${tool.id}" style="--i:${index}">
+    <span class="card-glow" aria-hidden="true"></span>
     <span class="tool-icon ${tool.color}">${icon(tool.icon)}</span>
+    ${popular ? `<span class="badge">${t('popularTool')}</span>` : ''}
     <h3>${t(tool.id)}</h3>
     <p>${t(`${tool.id}Desc`)}</p>
     <span class="card-arrow">${icon('arrow')}</span>
@@ -213,6 +275,11 @@ export function workspaceView(tool) {
         <fieldset class="work-grid">
           <div class="file-area">
             ${area}
+            <ol class="mini-steps" data-a="stepsTitle">
+              <li><span>${icon('upload')}</span><b data-t="step1"></b></li>
+              <li><span>${icon('crop')}</span><b data-t="step2"></b></li>
+              <li><span>${icon('download')}</span><b data-t="step3"></b></li>
+            </ol>
             <div data-results class="results" hidden></div>
             ${['compress-pdf', 'job-photo', 'word-to-pdf'].includes(tool.id) ? resultPreview() : ''}
           </div>

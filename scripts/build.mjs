@@ -16,7 +16,7 @@ try {
 for (const name of ['vendor', 'vendor/ocr', 'vendor/translation', 'fonts', 'pdf-assets', 'licenses']) {
   await mkdir(new URL(name, dist), { recursive: true });
 }
-for (const name of ['mark.svg', 'src']) {
+for (const name of ['mark.svg', 'src', 'og-image.png', 'icon-512.png', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml']) {
   await cp(new URL(name, root), new URL(name, dist), { recursive: true });
 }
 const index = await readFile(new URL('index.html', root), 'utf8');

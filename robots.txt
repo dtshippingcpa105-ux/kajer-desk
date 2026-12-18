@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dtshippingcpa105-ux.github.io/kajer-desk/sitemap.xml
