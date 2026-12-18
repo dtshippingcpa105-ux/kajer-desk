@@ -37,6 +37,8 @@ npm start
 
 ## GitHub Pages ডেমো
 
+[কাজের ডেস্কের লাইভ ডেমো](https://dtshippingcpa105-ux.github.io/kajer-desk/)
+
 `npm run build:pages` ব্রাউজারে চলা ১০টি টুল নিয়ে `dist-pages/` তৈরি করে। Word থেকে PDF টুলটি Windows-এর লোকাল সংস্করণে পাওয়া যাবে।
 
 Repository-র **Settings → Pages → Source**-এ **GitHub Actions** নির্বাচন করুন। `main`-এ push বা merge হলে [প্রকাশের workflow](.github/workflows/pages.yml) মডেলসহ ডেমো তৈরি করে একই Pages ঠিকানায় প্রকাশ করে। প্রয়োজনে **Actions → Publish Kajer Desk demo → Run workflow** থেকে `main`-এর বিল্ড চালানো যায়।
