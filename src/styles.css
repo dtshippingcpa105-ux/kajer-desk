@@ -610,3 +610,10 @@ main.route-enter > .hero { animation: none; }
   .scanner-video video, .scanner-source img { max-height: 54vh; }
   .scanner-panel-head { align-items: start; }
 }
+.scan-leave { width: min(92vw, 460px); border: 0; border-radius: 20px; color: #073b31; padding: 24px; }
+.scan-leave::backdrop { background: rgb(6 35 29 / 55%); }
+.scan-leave h2 { margin: 0; font-size: 1.3rem; }
+.scan-leave p { margin: 10px 0 20px; }
+.scan-leave [data-leave="discard"] { color: #992923; }
+[data-share-result]:not([hidden]) { padding: 12px; background: #ecf7ee; color: #154d37; border-radius: 12px; }
+[data-offline-bar] { width: 100%; accent-color: #076143; }

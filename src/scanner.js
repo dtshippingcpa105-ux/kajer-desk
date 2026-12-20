@@ -2,8 +2,8 @@ import { fileName, isPdfFile, openRenderedPdf, renderPdfPage, ToolError } from '
 import { mountScannerCamera, overlayPoints, readBarcode } from './scanner-camera.js';
 import { canvasBlob, correctedPage, detectPaper, fullCorners, imageCanvas, loadVision, scaledCanvas, transparentSignature, validCorners } from './scanner-image.js';
 import { sendJobSignature } from './scanner-handoff.js';
-import { deleteScan, deleteShare, getScans, getShare, saveScan } from './scanner-storage.js';
-import { installAvailable, installDesk, prepareScannerOffline } from './pwa.js';
+import { deleteScan, deleteShare, getScan, getScans, getShare, purgeShares, saveScan } from './scanner-storage.js';
+import { installAvailable, installDesk, scannerOffline } from './pwa.js';
 import { escapeHtml } from './views.js';
 
 const maximumPages = 30;
@@ -30,6 +30,67 @@ export function mountScanner(root, { t, number, apply }) {
   const urls = new Map();
   const pages = [];
   let documents = [];
+  let dirty = false, leaving, importing = false, space, shareValues, offlineKey, progress;
+  const dialog = find('.scan-leave');
+  const unload = event => {
+    if (!dirty && !importing) return;
+    event.preventDefault();
+    event.returnValue = true;
+  };
+  window.addEventListener('beforeunload', unload, { signal: cancel.signal });
+
+  function guard(proceed) {
+    if (!dirty && !importing) return false;
+    if (dialog.open) return true;
+    camera.stop();
+    leaving = proceed;
+    dialog.showModal();
+    return true;
+  }
+
+  dialog.addEventListener('click', async event => {
+    const answer = event.target.dataset.leave;
+    if (!answer) return;
+    dialog.close();
+    if (answer === 'stay') return;
+    if (answer === 'save') {
+      if (work || !pages.length) return report('scannerWorking');
+      await operations.save();
+      if (dirty) return status.scrollIntoView({ block: 'center' });
+    }
+    dirty = importing = false;
+    leaving();
+  });
+
+  async function inspectStorage() {
+    try {
+      const estimate = await navigator.storage?.estimate();
+      if (estimate?.quota) space = Math.max(0, Math.floor((estimate.quota - estimate.usage) / 1e6));
+    } catch { /* Estimates can be unavailable in private browsing. */ }
+    renderState();
+  }
+
+  function renderState() {
+    find('[data-storage]').textContent = space === undefined ? '' : t('scannerSpace', { mb: number(space) });
+    const bar = find('[data-offline-bar]');
+    bar.hidden = !progress;
+    if (progress) { bar.max = progress.total; bar.value = progress.current; }
+    const localize = values => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, number(value)]));
+    find('[data-offline-state]').textContent = progress ? t('scannerPack', localize(progress)) : offlineKey ? t(offlineKey) : '';
+    const share = find('[data-share-result]');
+    share.hidden = !shareValues;
+    if (shareValues) share.textContent = t('scannerShareCount', localize(shareValues));
+  }
+
+  async function checkPack() {
+    if (!('serviceWorker' in navigator)) offlineKey = 'scannerNoOffline';
+    else try {
+      const state = await scannerOffline();
+      if (progress || cancel.signal.aborted) return;
+      offlineKey = state.ready ? 'scannerOfflineReady' : state.prepared ? 'scannerRepair' : '';
+    } catch { if (!offlineKey) offlineKey = 'scannerOfflineError'; }
+    renderState();
+  }
   let selected, editingCorners, corners, currentDocument, qrResult, signature, signatureResult, result;
   let searchableText = '';
   let work, cameraMessage, cameraActive, message, outputUrl, previewRevision = 0, draggedPage;
@@ -52,6 +113,8 @@ export function mountScanner(root, { t, number, apply }) {
     }),
     onCode: showCode,
     report(key, error) {
+      find('[data-permission]').hidden = key !== 'scannerPermission';
+      find('[data-retry]').hidden = key !== 'scannerManualCamera';
       if (error) return report(key, true);
       if (cameraMessage === key) return;
       cameraMessage = key;
@@ -59,6 +122,7 @@ export function mountScanner(root, { t, number, apply }) {
     },
     onState(active) {
       cameraActive = active;
+      if (!active) find('[data-permission]').hidden = true;
       const caption = action('camera').querySelector('[data-t]');
       caption.dataset.t = active ? 'scannerStop' : 'scannerStart';
       caption.textContent = t(caption.dataset.t);
@@ -66,6 +130,11 @@ export function mountScanner(root, { t, number, apply }) {
   });
 
   function refresh() {
+    renderState();
+    for (const field of root.querySelectorAll('[data-doc-name], [data-doc-folder], [data-choice="mode"], [data-choice="filter"]')) {
+      field.disabled = !!work;
+    }
+    find('[data-leave="save"]').disabled = !!work || !pages.length;
     if (message) report(message.key, message.error, message.values);
     if (cameraMessage) find('[data-camera-message]').textContent = t(cameraMessage);
     const hint = { qr: 'scannerQrHint', id: 'scannerIdHint', signature: 'scannerSigHint' }[mode()];
@@ -190,6 +259,7 @@ export function mountScanner(root, { t, number, apply }) {
         corners: points ?? fullCorners(), filter: 'original', rotation: 0, marks: [] };
       cancel.signal.throwIfAborted();
       restorePage(item);
+      dirty = true;
       clearOutput();
       searchableText = '';
       selectPage(item.id);
@@ -198,9 +268,9 @@ export function mountScanner(root, { t, number, apply }) {
     }
   }
 
-  async function addFiles(files) {
+  async function addFiles(files, counts) {
     if (files.reduce((sum, file) => sum + file.size, 0) > 80_000_000) throw new ToolError('scannerBatchSize');
-    let failed = 0;
+    let failed = 0, limited = 0;
     let accepted = 0;
     let firstError;
     for (const file of files) {
@@ -238,9 +308,14 @@ export function mountScanner(root, { t, number, apply }) {
         }
         accepted++;
       } catch (error) {
+        if (['scannerLimitPages', 'scannerIdTwo'].includes(error.message)) limited++;
         firstError ??= error;
         failed++;
       }
+    }
+    if (counts) {
+      shareValues = { ...counts, added: accepted, skipped: counts.total - accepted, limit: counts.limit + limited, failed: failed - limited };
+      renderState();
     }
     if (failed && !accepted) throw firstError instanceof ToolError ? firstError : new ToolError('scannerBadFile');
     if (failed) report('scannerPartial', true);
@@ -276,6 +351,7 @@ export function mountScanner(root, { t, number, apply }) {
   function updateCorner(index, point) {
     const next = corners.map((corner, i) => i === index ? point : corner);
     if (!validCorners(next)) return;
+    dirty = true;
     corners = next;
     renderCorners();
     if (!original.naturalWidth) return;
@@ -302,6 +378,8 @@ export function mountScanner(root, { t, number, apply }) {
   }
 
   function changed() {
+    dirty = !!pages.length;
+    if (!pages.length) currentDocument = undefined;
     clearOutput();
     searchableText = '';
     if (page()) choice('filter').value = page().filter;
@@ -312,6 +390,7 @@ export function mountScanner(root, { t, number, apply }) {
   function reorder(id, index) {
     const from = pages.findIndex(item => item.id === id);
     if (from < 0 || index < 0 || index >= pages.length || from === index) return;
+    dirty = true;
     pages.splice(index, 0, pages.splice(from, 1)[0]);
     clearOutput();
     searchableText = '';
@@ -325,7 +404,7 @@ export function mountScanner(root, { t, number, apply }) {
       .map(folder => `<option value="${escaped(folder)}"></option>`).join('');
     const matches = documents.filter(item => `${item.name} ${item.folder} ${item.text}`.toLocaleLowerCase().includes(search));
     find('[data-library]').innerHTML = matches.length ? matches.map(item => `<div class="scanner-record">
-      <div><strong>${escaped(item.name)}</strong><small>${escaped(item.folder || t('scannerUnfiled'))} · ${escaped(t('scannerPageCount', { count: number(item.pages.length) }))}</small></div>
+      <div><strong>${escaped(item.name)}</strong><small>${escaped(item.folder || t('scannerUnfiled'))} · ${escaped(t('scannerPageCount', { count: number(item.count) }))}</small></div>
       <div><button class="button subtle" type="button" data-record="${item.id}" data-library-action="open"${work ? ' disabled' : ''}>${escaped(t('scannerOpen'))}</button>
       <button class="button subtle" type="button" data-record="${item.id}" data-library-action="delete"${work ? ' disabled' : ''}>${escaped(t('scannerDelete'))}</button></div>
     </div>`).join('') : `<p class="field-note">${escaped(t('scannerNoDocuments'))}</p>`;
@@ -333,7 +412,7 @@ export function mountScanner(root, { t, number, apply }) {
 
   async function syncLibrary() {
     documents = (await getScans()).sort((a, b) => b.updated - a.updated);
-    if (!cancel.signal.aborted) renderLibrary();
+    if (!cancel.signal.aborted) { renderLibrary(); void inspectStorage(); }
   }
 
   async function run(operation) {
@@ -353,10 +432,14 @@ export function mountScanner(root, { t, number, apply }) {
   }
 
   const operations = {
-    camera: () => cameraActive ? camera.stop() : camera.start(),
+    retry: () => camera.retry(),
+    camera() {
+      if (cameraActive || !find('[data-permission]').hidden) camera.stop();
+      else { report(); void camera.start(); }
+    },
     files: () => input('files').click(), photo: () => input('photo').click(), capture: () => camera.capture(),
     'signature-file': () => input('signature').click(),
-    corners: () => startCorners(), reset: () => { corners = fullCorners(); renderCorners(); },
+    corners: () => startCorners(), reset: () => { dirty = true; corners = fullCorners(); renderCorners(); },
     straighten() {
       if (!editingCorners || !validCorners(corners)) return report('scannerBadCorners', true);
       page().corners = corners;
@@ -375,6 +458,7 @@ export function mountScanner(root, { t, number, apply }) {
     clear() {
       if (!confirm(t('scannerConfirmClear'))) return;
       while (pages.length) removePage(pages[0].id);
+      shareValues = undefined;
       currentDocument = undefined;
       find('[data-doc-name]').value = find('[data-doc-folder]').value = '';
       selectPage();
@@ -406,17 +490,29 @@ export function mountScanner(root, { t, number, apply }) {
       signature = signatureResult = blob;
       report('scannerSigReady');
     }),
-    send() { if (signatureResult) sendJobSignature(signatureResult); },
+    send() {
+      const blob = signatureResult;
+      if (blob && !guard(() => sendJobSignature(blob))) sendJobSignature(blob);
+    },
     save: () => run(async () => {
+      if (editingCorners && corners) operations.straighten();
       const record = { id: currentDocument ?? crypto.randomUUID(), updated: Date.now(), pages, mode: isQr() ? 'document' : mode(),
         name: find('[data-doc-name]').value.trim() || t('scannerUntitled'), folder: find('[data-doc-folder]').value.trim(), text: searchableText };
       try { await saveScan(record); await syncLibrary(); } catch { throw new ToolError('scannerStorageError'); }
       currentDocument = record.id;
+      dirty = false;
       report('scannerSaved');
     }),
     offline: () => run(async () => {
-      try { await prepareScannerOffline(); } catch { throw new ToolError('scannerOfflineError'); }
-      report('scannerOfflineReady');
+      try {
+        await scannerOffline(data => { progress = data; renderState(); });
+        offlineKey = 'scannerOfflineReady';
+      } catch (error) {
+        offlineKey = error.message === 'quota' ? 'scannerQuota' : !navigator.onLine ? 'scannerReconnect' : 'scannerOfflineError';
+      } finally {
+        progress = undefined;
+        void inspectStorage();
+      }
     }),
     install: () => installDesk()
   };
@@ -431,30 +527,37 @@ export function mountScanner(root, { t, number, apply }) {
       if (button.dataset.libraryAction === 'delete' && confirm(t('scannerConfirmDelete'))) {
         void run(async () => {
           try { await deleteScan(item.id); await syncLibrary(); } catch { throw new ToolError('scannerStorageError'); }
-          if (currentDocument === item.id) currentDocument = undefined;
+          if (currentDocument === item.id) { currentDocument = undefined; dirty = !!pages.length; }
         });
       } else if (button.dataset.libraryAction === 'open' && (!pages.length || confirm(t('scannerConfirmOpen')))) {
         camera.stop();
-        while (pages.length) removePage(pages[0].id);
-        for (const entry of structuredClone(item.pages)) restorePage(entry);
-        currentDocument = item.id;
-        clearOutput();
-        searchableText = item.text;
-        choice('mode').value = item.mode;
-        find('[data-doc-name]').value = item.name;
-        find('[data-doc-folder]').value = item.folder;
-        selectPage(pages[0]?.id);
+        void run(async () => {
+          const record = await getScan(item.id);
+          if (!record) throw new ToolError('scannerStorageError');
+          while (pages.length) removePage(pages[0].id);
+          for (const entry of record.pages) restorePage(entry);
+          currentDocument = record.id;
+          dirty = false;
+          clearOutput();
+          searchableText = record.text;
+          choice('mode').value = record.mode;
+          find('[data-doc-name]').value = record.name;
+          find('[data-doc-folder]').value = record.folder;
+          selectPage(pages[0]?.id);
+        });
       }
     }
   });
 
   root.addEventListener('input', event => {
+    if (pages.length && event.target.matches('[data-doc-name], [data-doc-folder]')) dirty = true;
     if (event.target.matches('[data-doc-search]')) renderLibrary();
   });
 
   root.addEventListener('change', event => {
     const field = event.target;
     if (field.dataset.in) {
+      shareValues = undefined;
       const files = Array.from(field.files);
       field.value = '';
       if (field.dataset.in === 'signature') {
@@ -462,12 +565,16 @@ export function mountScanner(root, { t, number, apply }) {
           if (files[0].size > 40_000_000) throw new ToolError('scannerBadFile');
           signature = await transparentSignature({ source: files[0], corners: fullCorners(), rotation: 0 });
         });
-      } else if (files.length) void run(() => addFiles(files));
+      } else if (files.length) {
+        importing = true;
+        void run(() => addFiles(files)).finally(() => { importing = false; });
+      }
       return;
     }
     const exportSetting = field.matches('[data-searchable], [data-kb], [data-choice="paper"], [data-choice="ocr"]');
     if (!field.dataset.choice && !exportSetting) return;
     if (field.dataset.choice === 'mode') {
+      if (pages.length) dirty = true;
       camera.stop();
       clearOutput();
       report();
@@ -547,32 +654,40 @@ export function mountScanner(root, { t, number, apply }) {
   root.addEventListener('keydown', event => {
     const index = event.target.dataset.corner;
     const movement = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (index === undefined || !movement || !corners) return;
+    if (work || index === undefined || !movement || !corners) return;
     event.preventDefault();
     updateCorner(Number(index), corners[index].map((coordinate, axis) => Math.max(0, Math.min(1, coordinate + 0.01 * movement[axis]))));
   });
 
   const installReady = () => refresh();
-  const background = () => { if (document.hidden && cameraActive) camera.stop(); };
+  const background = () => { if (document.hidden) camera.stop(); };
   window.addEventListener('kajer-install', installReady);
   document.addEventListener('visibilitychange', background);
+  void checkPack();
+  navigator.serviceWorker?.addEventListener('controllerchange', checkPack, { signal: cancel.signal });
+  void purgeShares().catch(() => {});
   void syncLibrary().catch(() => report('scannerStorageError', true));
   const url = new URL(location.href);
   const shareId = url.searchParams.get('shared');
-  if (shareId) void run(async () => {
-    const shared = await getShare(shareId);
-    try {
-      if (shared) await addFiles(shared.files);
-    } finally {
-      if (shared) await deleteShare(shareId);
-      url.searchParams.delete('shared');
-      history.replaceState(null, '', url.href);
-    }
-  });
+  if (shareId) {
+    importing = true;
+    void run(async () => {
+      try {
+        const shared = await getShare(shareId);
+        if (!shared) throw new ToolError('scannerShareLost');
+        try { await addFiles(shared.files, shared.counts); }
+        finally { await deleteShare(shareId); }
+      } finally {
+        importing = false;
+        url.searchParams.delete('shared');
+        if (!cancel.signal.aborted && location.search.includes('shared=')) history.replaceState(null, '', url.href);
+      }
+    });
+  }
   apply(root);
   refresh();
 
-  return { refresh, destroy() {
+  return { guard, refresh, destroy() {
     cancel.abort();
     camera.stop();
     window.removeEventListener('kajer-install', installReady);

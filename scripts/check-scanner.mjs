@@ -88,7 +88,8 @@ try {
   };
 
   await action('camera').click();
-  await page.waitForFunction(() => document.querySelector('[data-camera-quad]').getAttribute('points')?.split(' ').length === 4);
+  await page.waitForFunction(() => document.querySelector('[data-camera-quad]').getAttribute('points')?.split(' ').length === 4,
+    undefined, { timeout: live ? 90_000 : 20_000 });
   await action('flash').click();
   assert.equal(await page.evaluate(() => window.mockTorch), true);
   await thumbs.first().waitFor();
@@ -185,6 +186,7 @@ try {
   }, sig.toString('base64'));
   assert.deepEqual(alpha, [0, true]);
   await action('send').click();
+  await page.locator('[data-leave="discard"]').click();
   await page.getByText('scanned-signature.png', { exact: true }).waitFor();
   console.log('ID A4 export, transparent signature and job application hand-off passed.');
 
@@ -226,6 +228,8 @@ try {
   await page.locator('[data-doc-name]').fill('offline');
   await action('pdf').click();
   assert.equal((await PDFDocument.load(await getDownload())).getPageCount(), 2);
+  await action('save').click();
+  await page.getByText('Document saved on this device.').waitFor();
   await page.evaluate(encoded => {
     const form = document.createElement('form');
     form.method = 'POST'; form.enctype = 'multipart/form-data'; form.action = './receive-scan';

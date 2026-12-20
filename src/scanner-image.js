@@ -3,9 +3,10 @@ import { decodeImage, imageDimensions, ToolError } from './files.js';
 export const fullCorners = () => [[0, 0], [1, 0], [1, 1], [0, 1]];
 const length = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 let vision;
+let retries = 0;
 
 export function loadVision() {
-  vision ??= import('../vendor/opencv.mjs').then(({ default: engine }) => {
+  vision ??= (retries ? import('../vendor/opencv.mjs?retry=' + retries) : import('../vendor/opencv.mjs')).then(({ default: engine }) => {
     if (engine instanceof Promise) return engine.then(cv => ({ cv }));
     if (engine.Mat) return { cv: engine };
     // Older OpenCV builds expose a thenable that resolves to itself.
@@ -14,6 +15,7 @@ export function loadVision() {
       engine.onAbort = reason => reject(new Error(String(reason)));
     });
   }).catch(error => {
+    retries++;
     vision = undefined;
     throw error;
   });

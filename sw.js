@@ -1,4 +1,5 @@
-import { saveShare } from './src/scanner-storage.js';
+import { selectSharedFiles } from './src/share-selection.js';
+import { purgeShares, saveShare } from './src/scanner-storage.js';
 
 const build = /* build id */ 'local';
 const shell = /* shell assets */ [];
@@ -8,8 +9,41 @@ const cacheName = prefix + build;
 const root = new URL(self.registration.scope);
 const absolute = path => new URL(path, root).href;
 
+const marker = absolute('./offline-ready');
+const pack = scanner.map(absolute);
+
+async function complete(cache) {
+  const keys = new Set((await cache.keys()).map(request => request.url));
+  return pack.every(url => keys.has(url));
+}
+
+async function prepare(cache, reply) {
+  const resources = [...shell.map(absolute), ...pack];
+  const existing = new Set((await cache.keys()).map(request => request.url));
+  for (let index = 0; index < resources.length; index += 5) {
+    const group = resources.slice(index, index + 5);
+    await Promise.all(group.map(url => existing.has(url) ? undefined : cache.add(new Request(url, { cache: 'reload' }))));
+    reply?.postMessage({ current: index + group.length, total: resources.length });
+  }
+  if (!await complete(cache)) throw new Error('Incomplete scanner');
+  await cache.put(marker, new Response('ready'));
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell.map(absolute))).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(shell.map(path => new Request(absolute(path), { cache: 'reload' })));
+    // A failed install leaves the previous worker and its offline cache active.
+    for (const key of await caches.keys()) {
+      if (key === cacheName || !key.startsWith(prefix)) continue;
+      const old = await caches.open(key);
+      if (await old.match(marker) || await complete(old)) {
+        await prepare(cache);
+        break;
+      }
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -18,43 +52,31 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
-  if (event.data?.type !== 'scanner-offline' || !event.ports[0]) return;
+  if (!['scanner-offline', 'scanner-check'].includes(event.data?.type) || !event.ports[0]) return;
   event.waitUntil((async () => {
     const reply = event.ports[0];
     try {
       const cache = await caches.open(cacheName);
-      const resources = [...shell, ...scanner];
-      // Bounded concurrency keeps peak memory down on phones.
-      for (let index = 0; index < resources.length; index += 5) {
-        await Promise.all(resources.slice(index, index + 5).map(async path => {
-          const url = absolute(path);
-          if (!await cache.match(url)) await cache.add(url);
-        }));
+      if (event.data.type === 'scanner-check') {
+        reply.postMessage({ ready: await complete(cache), prepared: !!await cache.match(marker) });
+        return;
       }
+      await prepare(cache, reply);
       reply.postMessage({ ready: true });
-    } catch {
-      reply.postMessage({ ready: false });
+    } catch (error) {
+      reply.postMessage({ ready: false, quota: error.name === 'QuotaExceededError' });
     }
   })());
 });
 
 async function receiveShare(request) {
   const form = await request.formData();
-  const files = form.getAll('files').filter(file => file instanceof File && file.size > 0 && file.size <= 40_000_000
-    && /^(?:image\/(?:jpeg|png|webp|gif|heic|heif|avif)|application\/pdf)$|\.(?:jpe?g|png|webp|gif|heic|heif|avif|pdf)$/i.test(file.type || file.name));
-  const selected = [];
-  let bytes = 0;
-  for (const file of files.slice(0, 30)) {
-    if (bytes + file.size > 80_000_000) break;
-    selected.push(file);
-    bytes += file.size;
-  }
+  const batch = selectSharedFiles(form.getAll('files').filter(file => file instanceof File));
   const destination = new URL('./#document-scanner', root);
-  if (selected.length) {
-    const id = crypto.randomUUID();
-    await saveShare({ id, files: selected });
-    destination.searchParams.set('shared', id);
-  }
+  const id = crypto.randomUUID();
+  await purgeShares();
+  await saveShare({ id, ...batch });
+  destination.searchParams.set('shared', id);
   return Response.redirect(destination.href, 303);
 }
 
@@ -63,7 +85,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return;
   if (request.method === 'POST' && url.href === absolute('receive-scan')) {
-    event.respondWith(receiveShare(request).catch(() => Response.redirect(absolute('./#document-scanner'), 303)));
+    event.respondWith(receiveShare(request).catch(() => Response.redirect(absolute('./?shared=failed#document-scanner'), 303)));
     return;
   }
   if (request.method !== 'GET' || request.headers.has('range')) return;

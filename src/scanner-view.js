@@ -13,6 +13,8 @@ export function scannerView(tool) {
       ${select('mode', 'scannerMode', [['document', 'scannerDoc'], ['id', 'scannerId'], ['signature', 'scannerSignature'], ['qr', 'scannerQr']])}
       <p class="field-note" data-mode-hint hidden></p>
     </div>
+    <p class="field-note" role="status" data-share-result hidden></p>
+    <p class="field-note" role="status" data-permission hidden data-t="scannerPermission"></p>
     <div class="scanner-layout">
       <div class="scanner-main">
         <section class="scanner-panel" aria-labelledby="capture-title">
@@ -35,6 +37,7 @@ export function scannerView(tool) {
               <label class="scanner-choice" data-auto><input type="checkbox" checked>${label('scannerAuto')}</label>
             </div>
             <p class="field-note" data-camera-message role="status"></p>
+            <div data-retry hidden>${button('retry', 'scannerRetry')}</div>
           </div>
           <div class="scanner-barcode" hidden>
             <label class="field">${label('scannerQrResult')}<textarea rows="3" data-qr-value readonly></textarea></label>
@@ -123,14 +126,27 @@ export function scannerView(tool) {
             ${button('save', 'scannerSave')}
             <label class="field">${label('scannerLibrarySearch')}<input type="search" data-doc-search></label>
             <div class="scanner-library" data-library></div>
+            <p class="field-note" data-t="scannerLocalInfo"></p>
+            <p class="field-note" data-storage></p>
           </div>
         </section>
         <section class="scanner-panel scanner-install">
           <div class="scanner-actions">${button('offline', 'scannerOffline')}${button('install', 'scannerInstall')}</div>
+          <progress data-offline-bar hidden data-a="scannerOffline"></progress>
+          <p class="field-note" role="status" data-offline-state></p>
           <p class="field-note" data-t="scannerOfflineHint"></p>
           <p class="field-note" data-t="scannerHelpLocal"></p>
         </section>
       </aside>
     </div>
+    <dialog class="scan-leave" aria-labelledby="leave-title">
+      <h2 id="leave-title" data-t="scannerLeave"></h2>
+      <p data-t="scannerLeaveHint"></p>
+      <div class="scanner-actions">
+        <button type="button" class="button primary" data-leave="save" data-t="scannerLeaveSave"></button>
+        <button type="button" class="button subtle" data-leave="stay" autofocus data-t="scannerStay"></button>
+        <button type="button" class="button subtle" data-leave="discard" data-t="scannerDiscard"></button>
+      </div>
+    </dialog>
   </section>`;
 }

@@ -1,6 +1,6 @@
 {
   "name": "worknest",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "preview": "node scripts/preview.mjs",
     "test": "npm run build && node scripts/check-browser.mjs",
     "test:pages-word": "npm run build:pages && node scripts/check-pages-word.mjs",
+    "test:stability": "npm run build:pages && node scripts/check-stability.mjs",
     "test:scanner": "npm run build:pages && node scripts/check-scanner.mjs"
   },
   "dependencies": {

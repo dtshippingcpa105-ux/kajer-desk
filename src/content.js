@@ -51,7 +51,7 @@ const copy = {
   popularTool: ['জনপ্রিয়', 'Popular'],
   featuredCta: ['চাকরির ছবি ও স্বাক্ষর', 'Job photo & signature'],
   statTools: ['টুল', 'tools'],
-  statPrivate: ['প্রাইভেট', 'private'],
+  statPrivate: ['সার্ভারে ফাইল আপলোড', 'file uploads to cloud'],
   statLang: ['ভাষা', 'languages'],
   stepsTitle: ['তিন ধাপে কাজ শেষ', 'Done in three steps'],
   stepsLead: ['কোনো ইনস্টল বা রেজিস্ট্রেশন ছাড়াই।', 'No install, no registration.'],

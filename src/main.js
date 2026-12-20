@@ -135,7 +135,17 @@ const setMenu = open => {
 };
 menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
 document.addEventListener('keydown', event => { if (event.key === 'Escape') setMenu(false); });
-window.addEventListener('hashchange', () => { setMenu(false); renderRoute(); });
+window.addEventListener('hashchange', () => {
+  setMenu(false);
+  if (workspace?.guard && location.hash !== '#document-scanner') {
+    const destination = location.href;
+    if (workspace.guard(() => { location.href = destination; })) {
+      history.replaceState(null, '', '#document-scanner');
+      return;
+    }
+  }
+  renderRoute();
+});
 initMotion();
 renderRoute(true);
 registerDesk();

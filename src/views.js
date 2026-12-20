@@ -74,7 +74,7 @@ export function homeView(publicDemo = false, toolTotal = 0) {
     </section>
     <section class="stats" data-a="brand">
       <div class="stat"><strong data-count="${toolTotal}">${toolTotal}</strong><span data-t="statTools"></span></div>
-      <div class="stat"><strong data-count="100" data-suffix="%">100%</strong><span data-t="statPrivate"></span></div>
+      <div class="stat"><strong>0</strong><span data-t="statPrivate"></span></div>
       <div class="stat"><strong data-count="2">2</strong><span data-t="statLang"></span></div>
       <div class="stat stat-flow"><span class="flow-label">${icon('shield')}<span data-t="onDevice"></span></span><span class="flow-track" aria-hidden="true"><i></i></span></div>
     </section>
@@ -107,7 +107,7 @@ export function homeView(publicDemo = false, toolTotal = 0) {
     </section>
     <section id="privacy" class="privacy" tabindex="-1" aria-labelledby="privacy-title" data-reveal>
       <div class="privacy-icon">${icon('shield')}</div>
-      <div><h2 id="privacy-title" data-t="privacyTitle"></h2><p data-t="${publicDemo ? 'demoPrivacy' : 'privacyDetail'}"></p></div>
+      <div><h2 id="privacy-title" data-t="privacyTitle"></h2><p data-t="${publicDemo ? 'demoPrivacy' : 'privacyDetail'}"></p><p data-t="scannerLocalInfo"></p></div>
     </section>`;
 }
 

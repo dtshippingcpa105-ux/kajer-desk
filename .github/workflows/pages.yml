@@ -3,18 +3,19 @@ name: Publish WorkNest
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: github-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -28,11 +29,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run setup:models
       - run: npm run build:pages
+      - run: node node_modules/playwright-core/cli.js install --with-deps chromium --only-shell
+      - run: node scripts/check-stability.mjs
+      - run: node scripts/check-pages-word.mjs
+      - run: node scripts/check-scanner.mjs
       - uses: actions/upload-pages-artifact@v5.0.1
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist-pages
 
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

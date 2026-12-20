@@ -28,6 +28,8 @@ export function overlayPoints(polygon, points) {
 
 export function mountScannerCamera({ video, stage, polygon, flash, auto, isQr, onCapture, onCode, report, onState }) {
   let stream;
+  let failed = false;
+  let ready = false;
   let timer;
   let revision = 0;
   let quad;
@@ -51,6 +53,7 @@ export function mountScannerCamera({ video, stage, polygon, flash, auto, isQr, o
 
   function stop() {
     revision++;
+    ready = failed = false;
     clearTimeout(timer);
     stream?.getTracks().forEach(track => track.stop());
     stream = undefined;
@@ -88,8 +91,10 @@ export function mountScannerCamera({ video, stage, polygon, flash, auto, isQr, o
         if (code && token === revision) onCode(code);
         return;
       }
+      if (!ready) report('scannerVisionLoading');
       const { cv } = await loadVision();
       if (token !== revision) return;
+      ready = true;
       frame = scaledCanvas(video, 360);
       const nextQuad = detectPaper(cv, frame);
       sampleCtx.drawImage(frame, 0, 0, 16, 16);
@@ -109,16 +114,19 @@ export function mountScannerCamera({ video, stage, polygon, flash, auto, isQr, o
         report(capturedSample ? 'scannerNext' : 'scannerAlign');
       }
     } catch {
+      if (token === revision && !isQr()) failed = true;
       if (token === revision) report(isQr() ? 'scannerQrMiss' : 'scannerManualCamera');
     } finally {
       if (frame) frame.width = frame.height = 0;
-      if (token === revision) timer = setTimeout(() => void detect(token), 145);
+      if (token === revision && !failed) timer = setTimeout(() => void detect(token), 145);
     }
   }
 
   async function start() {
     stop();
     const token = revision;
+    report('scannerPermission');
+    if (!isQr()) void loadVision().catch(() => {});
     try {
       const opened = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false
@@ -154,5 +162,11 @@ export function mountScannerCamera({ video, stage, polygon, flash, auto, isQr, o
     }
   });
 
-  return { start, stop, capture };
+  function retry() {
+    if (!failed || !stream) return;
+    failed = false;
+    ready = false;
+    void detect(revision);
+  }
+  return { start, stop, capture, retry };
 }
