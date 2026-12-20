@@ -1,4 +1,4 @@
-# কাজের ডেস্ক
+# WorkNest
 
 বাংলা ও ইংরেজিতে দৈনন্দিন PDF, ছবি ও লেখার বারোটি টুল। লাইভ সাইটে ডকুমেন্ট স্ক্যানার, Word থেকে PDF, OCR ও অনুবাদসহ সব টুল ব্রাউজারেই চলে। লোকাল Windows প্রিভিউতে Word থেকে PDF করতে Microsoft Word ব্যবহার হয়।
 
@@ -40,7 +40,7 @@ npm start
 
 **ডিভাইসে সংরক্ষণ করুন** দিয়ে নাম ও ফোল্ডারসহ স্ক্যানের সম্পাদনাযোগ্য কপি রাখুন। নাম, ফোল্ডার এবং তৈরি করা OCR লেখা দিয়ে খোঁজা যায়। সংরক্ষণ ব্রাউজারের IndexedDB-তে হয়। সাইটের ডেটা মুছলে সেই কপিগুলোও মুছে যাবে।
 
-**অফলাইনের জন্য প্রস্তুত করুন** একবার অনলাইনে চালান। এতে স্ক্যান, OCR, PDF এক্সপোর্ট ও QR সুবিধার ফাইল ডিভাইসে রাখা হয়। সমর্থিত Android ব্রাউজারে অ্যাপ ইনস্টল করার পর WhatsApp-এর Share তালিকা থেকে কাজের ডেস্কে ছবি পাঠানো যায়। [Web Share Target-এর প্ল্যাটফর্ম সমর্থন](https://web.dev/learn/pwa/os-integration#web_share_target)
+**অফলাইনের জন্য প্রস্তুত করুন** একবার অনলাইনে চালান। এতে স্ক্যান, OCR, PDF এক্সপোর্ট ও QR সুবিধার ফাইল ডিভাইসে রাখা হয়। সমর্থিত Android ব্রাউজারে WorkNest ইনস্টল করার পর WhatsApp-এর Share তালিকা থেকে ছবি পাঠানো যায়। [Web Share Target-এর প্ল্যাটফর্ম সমর্থন](https://web.dev/learn/pwa/os-integration#web_share_target)
 
 ## যাচাই
 
@@ -52,8 +52,8 @@ npm start
 
 ## GitHub Pages ডেমো
 
-[কাজের ডেস্কের লাইভ ডেমো](https://dtshippingcpa105-ux.github.io/kajer-desk/)
+[WorkNest-এর লাইভ সাইট](https://dtshippingcpa105-ux.github.io/kajer-desk/)
 
 `npm run build:pages` ব্রাউজারে চলা ১২টি টুল নিয়ে `dist-pages/` তৈরি করে।
 
-Repository-র **Settings → Pages → Source**-এ **GitHub Actions** নির্বাচন করুন। `main`-এ push বা merge হলে [প্রকাশের workflow](.github/workflows/pages.yml) মডেলসহ ডেমো তৈরি করে একই Pages ঠিকানায় প্রকাশ করে। প্রয়োজনে **Actions → Publish Kajer Desk demo → Run workflow** থেকে `main`-এর বিল্ড চালানো যায়।
+Repository-র **Settings → Pages → Source**-এ **GitHub Actions** নির্বাচন করুন। `main`-এ push বা merge হলে [প্রকাশের workflow](.github/workflows/pages.yml) মডেলসহ সাইট তৈরি করে একই Pages ঠিকানায় প্রকাশ করে। প্রয়োজনে **Actions → Publish WorkNest → Run workflow** থেকে `main`-এর বিল্ড চালানো যায়।

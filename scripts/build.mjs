@@ -17,7 +17,7 @@ try {
 for (const name of ['vendor', 'vendor/ocr', 'vendor/translation', 'fonts', 'pdf-assets', 'licenses']) {
   await mkdir(new URL(name, dist), { recursive: true });
 }
-for (const name of ['mark.svg', 'src', 'og-image.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml']) {
+for (const name of ['assets', 'src', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml']) {
   await cp(new URL(name, root), new URL(name, dist), { recursive: true });
 }
 const index = await readFile(new URL('index.html', root), 'utf8');
@@ -91,7 +91,8 @@ await writeFile(new URL('vendor/translation/transformers.mjs', dist), transforme
   .replaceAll('"onnxruntime-web/webgpu"', '"./ort.mjs"')
   .replaceAll('"onnxruntime-common"', '"./ort.mjs"'));
 await cp(modelFolder, new URL(`translation-models/${modelName}/`, dist), { recursive: true });
-const shell = ['./', 'mark.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'fonts/inter.woff2', 'fonts/bengali.woff2',
+const shell = ['./', 'manifest.webmanifest', 'fonts/inter.woff2', 'fonts/bengali.woff2',
+  'assets/brand/worknest-64.png', 'assets/brand/worknest-192.png', 'assets/brand/worknest-512.png', 'assets/brand/worknest-maskable-512.png',
   ...(await readdir(new URL('src/', root))).map(name => `src/${name}`)];
 const scannerAssets = ['vendor/opencv.mjs', 'vendor/zxing.mjs', 'vendor/pdf-lib.mjs', 'vendor/pdfjs.mjs', 'vendor/pdf.worker.mjs',
   ...(await readdir(new URL('vendor/ocr/', dist))).map(name => `vendor/ocr/${name}`)];

@@ -1,4 +1,4 @@
-name: Publish Kajer Desk demo
+name: Publish WorkNest
 
 on:
   push:

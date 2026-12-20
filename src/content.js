@@ -17,8 +17,9 @@ export const tools = [
 
 const copy = {
   ...scannerCopy,
-  brand: ['কাজের ডেস্ক', 'Kajer Desk'],
-  siteTitle: ['কাজের ডেস্ক · PDF, ছবি ও লেখার টুল', 'Kajer Desk · PDF, image and text tools'],
+  brand: ['WorkNest', 'WorkNest'],
+  siteTitle: ['WorkNest · PDF, ছবি ও লেখার টুল', 'WorkNest · PDF, image and text tools'],
+  brandTagline: ['আপনার প্রতিদিনের কাজের জায়গা', 'Your Everyday Workspace'],
   skip: ['মূল অংশে যান', 'Skip to content'],
   navigation: ['সাইটের নেভিগেশন', 'Site navigation'],
   language: ['ভাষা', 'Language'],
@@ -62,10 +63,9 @@ const copy = {
   step3Desc: ['ফাইল তৈরি হয় আপনার ডিভাইসেই।', 'The file is made on your device.'],
   relatedTitle: ['আরও কাজের টুল', 'More useful tools'],
   footerTools: ['জনপ্রিয় টুল', 'Popular tools'],
-  footerAbout: ['কাজের ডেস্ক', 'Kajer Desk'],
   footerPrivacyNote: ['ফাইল আপনার ডিভাইস ছেড়ে কোথাও যায় না।', 'Your files never leave your device.'],
   footerSource: ['সোর্স কোড (GitHub)', 'Source code (GitHub)'],
-  footerCopy: ['© ২০২৬ কাজের ডেস্ক', '© 2026 Kajer Desk'],
+  footerCopy: ['© ২০২৬ WorkNest', '© 2026 WorkNest'],
   back: ['সব টুলে ফিরুন', 'Back to all tools'],
   'compress-pdf': ['PDF ছোট করুন', 'Compress PDF'],
   'compress-pdfDesc': ['PDF ছোট করুন বা আপনার আপলোডের নির্দিষ্ট KB সীমার মধ্যে আনুন।', 'Reduce a PDF or set a maximum size in KB for uploads.'],

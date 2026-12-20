@@ -5,7 +5,7 @@ import { fileName, ToolError } from './files.js';
 
 const maxPages = 40;
 const pointsPerPixel = 72 / 96;
-const bengaliFont = 'Kajer Desk Bengali';
+const bengaliFont = 'WorkNest Bengali';
 
 function checkZip(buffer) {
   const bytes = new DataView(buffer);

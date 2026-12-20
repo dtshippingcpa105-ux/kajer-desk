@@ -80,7 +80,7 @@ export const scannerCopy = {
   scannerOfflineReady: ['স্ক্যানার, OCR ও QR টুল অফলাইনে প্রস্তুত।', 'Scanner, OCR and QR tools are ready offline.'],
   scannerOfflineError: ['অফলাইনের জন্য ফাইল রাখা যায়নি। সংযোগ ও স্টোরেজ পরীক্ষা করুন।', 'Offline files could not be saved. Check your connection and device storage.'],
   scannerInstall: ['অ্যাপ ইনস্টল করুন', 'Install app'],
-  scannerOfflineHint: ['স্ক্যানার অফলাইনে ব্যবহারের জন্য একবার প্রস্তুত করুন। সমর্থিত Android ব্রাউজারে অ্যাপ ইনস্টল করলে WhatsApp থেকে ছবিও শেয়ার করা যায়।', 'Prepare the scanner once to use it offline. Install the app in a supported Android browser to receive images from WhatsApp.'],
+  scannerOfflineHint: ['স্ক্যানার অফলাইনে ব্যবহারের জন্য একবার প্রস্তুত করুন। সমর্থিত Android ব্রাউজারে WorkNest ইনস্টল করলে WhatsApp থেকে ছবিও শেয়ার করা যায়।', 'Prepare the scanner once to use it offline. Install WorkNest in a supported Android browser to receive images from WhatsApp.'],
   scannerLibrary: ['ডিভাইসের ডকুমেন্ট লাইব্রেরি', 'On-device document library'],
   scannerName: ['ডকুমেন্টের নাম', 'Document name'],
   scannerFolder: ['ফোল্ডার', 'Folder'],

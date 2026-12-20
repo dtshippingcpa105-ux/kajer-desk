@@ -47,6 +47,7 @@ export function homeView(publicDemo = false, toolTotal = 0) {
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-glow" aria-hidden="true"><i></i><i></i></div>
       <div class="hero-content">
+        <p class="hero-tagline reveal-up" data-t="brandTagline"></p>
         <h1 id="hero-title">${label('heroFirst', 'reveal-line')} ${label('heroSecond', 'hero-accent reveal-line')}</h1>
         <p class="reveal-up" data-t="heroDescription"></p>
         <div class="hero-actions reveal-up">
@@ -61,24 +62,17 @@ export function homeView(publicDemo = false, toolTotal = 0) {
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="art-stage">
-          <div class="art-orbit orbit-wide"><span class="orbit-dot"></span></div>
-          <div class="art-orbit orbit-small"><span class="orbit-dot"></span></div>
-          <span class="art-spark spark-top">✦</span><span class="art-spark spark-bottom">✧</span><span class="art-spark spark-mid">✦</span>
-          <div class="art-back float-b"><i></i><i></i><i></i></div>
-          <div class="art-paper float-a">
-            <div class="paper-corner"></div>
-            <div class="paper-icon">${icon('file')}</div>
-            <span class="paper-line line-long"></span><span class="paper-line"></span><span class="paper-line line-short"></span>
-            <b>PDF</b>
-            <span class="scan-beam"></span>
-          </div>
-          <div class="art-image float-c">${icon('image')}</div>
-          <div class="art-size"><span class="size-old">2.4 MB</span>${icon('arrow')}<span class="size-new">198 KB</span></div>
-          <div class="art-check">${icon('check')}</div>
+          <div class="art-orbit orbit-wide"></div>
+          <div class="art-orbit orbit-small"></div>
+          <span class="orbit-dot"></span>
+          <div class="art-brand"><img src="./assets/brand/worknest-192.png" alt="" width="192" height="192"></div>
+          <span class="art-tool art-tool-pdf">${icon('file')}</span>
+          <span class="art-tool art-tool-scan">${icon('scan')}</span>
+          <span class="art-tool art-tool-text">${icon('text')}</span>
         </div>
       </div>
     </section>
-    <section class="stats" aria-label="Kajer Desk">
+    <section class="stats" data-a="brand">
       <div class="stat"><strong data-count="${toolTotal}">${toolTotal}</strong><span data-t="statTools"></span></div>
       <div class="stat"><strong data-count="100" data-suffix="%">100%</strong><span data-t="statPrivate"></span></div>
       <div class="stat"><strong data-count="2">2</strong><span data-t="statLang"></span></div>

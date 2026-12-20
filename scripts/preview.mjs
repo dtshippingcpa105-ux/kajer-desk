@@ -14,6 +14,8 @@ const types = {
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm'
 };
@@ -57,4 +59,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end();
   }
-}).listen(port, host, () => console.log(`Kajer Desk · http://${host}:${port}/`));
+}).listen(port, host, () => console.log(`WorkNest · http://${host}:${port}/`));

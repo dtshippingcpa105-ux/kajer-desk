@@ -122,6 +122,19 @@ try {
   const run = () => page.locator('button[type=submit]').click();
   await page.goto(origin);
   assert.equal(await page.locator('html').getAttribute('lang'), 'bn');
+  assert.match(await page.title(), /^WorkNest · /);
+  assert.equal(await page.locator('.site-header .brand').innerText(), 'WorkNest');
+  await page.waitForFunction(() => [...document.querySelectorAll('.brand-mark, .art-brand img')]
+    .every(image => image.complete && image.naturalWidth > 0));
+  const branding = await page.evaluate(async () => {
+    const manifest = await fetch(document.querySelector('link[rel=manifest]').href).then(response => response.json());
+    return {
+      name: manifest.short_name,
+      favicon: document.querySelector('link[rel=icon]').getAttribute('href'),
+      iconPurposes: manifest.icons.map(icon => icon.purpose)
+    };
+  });
+  assert.deepEqual(branding, { name: 'WorkNest', favicon: './assets/brand/worknest-64.png', iconPurposes: ['any', 'any', 'maskable'] });
   assert.equal(await page.locator('.tool-card').count(), 12);
   await page.locator('#tool-search').fill('teletalk');
   assert.equal(await page.locator('.tool-card').count(), 1);
@@ -139,6 +152,8 @@ try {
   }
   await page.locator('[data-lang=en]').click();
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.match(await page.title(), /^WorkNest · /);
+  assert.equal(await page.locator('.hero-tagline').innerText(), 'Your Everyday Workspace');
   assert.match(await page.locator('h1').innerText(), /Everyday file tasks/);
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
