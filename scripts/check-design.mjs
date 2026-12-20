@@ -17,7 +17,7 @@ try {
   const dock = id => el('.mobile-dock a[href="#' + id + '"]').click();
   const first = await page.goto(base);
   assert.equal(first.status(), 200);
-  assert.equal(((await first.text()).match(/class="tool-tile/g) ?? []).length, 12);
+  assert.equal(((await first.text()).match(/class="tool-tile/g) ?? []).length, 14);
   assert.deepEqual(await page.evaluate(() => performance.getEntriesByType('resource')
     .filter(e => /\/(?:vendor|translation-models)\/|\/(?:scanner|converter|workspace|scan)\.js/.test(e.name)).map(e => e.name)), []);
   await el('.theme-switch').click();
@@ -41,7 +41,7 @@ try {
   await el('[data-filter=image]').click();
   assert.equal(await el('.tool-card').count(), 2);
   await dock('tools');
-  await page.waitForFunction(() => document.querySelectorAll('.tool-card').length === 12);
+  await page.waitForFunction(() => document.querySelectorAll('.tool-card').length === 14);
   console.log('Passed: static homepage, deferred tools, favourites, history, reset and persistent theme');
   for (const lang of ['bn', 'en']) {
     await el('[data-lang=' + lang + ']').click();

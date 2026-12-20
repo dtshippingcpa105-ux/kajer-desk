@@ -4,15 +4,19 @@ import { escapeHtml } from './views.js';
 import { mountResultPreview } from './result-preview.js';
 import { takeJobSignature } from './scanner-handoff.js';
 import {
-  ToolError, compressPdf, decodeImage, fileName, imageDimensions, imagesToPdf, isPdfFile, makeZip,
-  mergePdfs, openRenderedPdf, organizePdf, paintImage, pdfToJpg, prepareJobDocuments,
-  renderPdfPage, resizeImage
+  ToolError, compressPdf, dateStamp, decodeImage, fileName, imageDimensions, imagesToPdf, isPdfFile, makeZip,
+  mergePdfs, openRenderedPdf, organizePdf, paintImage, pdfToJpg, pdfToLongImage, prepareJobDocuments,
+  renderPdfPage, resizeImage, stampPdf
 } from './files.js';
 
 const jobSlots = {
   photo: { kind: 'image', decode: true },
   signature: { kind: 'image', decode: true },
   documents: { kind: 'document', multiple: true }
+};
+const stampSlots = {
+  main: { kind: 'pdf' },
+  signature: { kind: 'image', decode: true }
 };
 const byteLimit = 40_000_000;
 const wrongFile = { pdf: 'wrongPdf', image: 'wrongImage', document: 'wrongDocument', word: 'wordInvalidDocx' };
@@ -41,7 +45,7 @@ export function mountWorkspace(form, tool, locale) {
   const previewDetails = form.querySelector('[data-pdf-result-preview]');
   const resultPreview = previewDetails ? mountResultPreview(previewDetails, locale) : undefined;
   const processButton = form.querySelector('[type=submit]');
-  const slotSpecs = tool.id === 'job-photo' ? jobSlots : {
+  const slotSpecs = tool.id === 'job-photo' ? jobSlots : tool.id === 'stamp-pdf' ? stampSlots : {
     main: { kind: tool.input, multiple: tool.multiple, decode: tool.id === 'resize-image' }
   };
   const slots = Object.keys(slotSpecs);
@@ -136,8 +140,35 @@ export function mountWorkspace(form, tool, locale) {
     resultsPanel.innerHTML = `<div class="result-title"><span>${icon('check')}</span><h2>${t('ready')}</h2></div>
       ${resultFiles.map(result => `<div class="result-row">
         <div class="result-file"><strong>${escapeHtml(result.name)}</strong><small>${details(result)}</small></div>
-        <a class="button download" href="${result.url}" download="${escapeHtml(result.name)}">${icon('download')}${t(result.downloadKey ?? 'download')}</a>
+        <div class="result-actions">
+          <a class="button download" href="${result.url}" download="${escapeHtml(result.name)}">${icon('download')}${t(result.downloadKey ?? 'download')}</a>
+          ${printable(result) ? `<button type="button" class="button subtle" data-print="${resultFiles.indexOf(result)}">${icon('print')}${t('print')}</button>` : ''}
+        </div>
       </div>`).join('')}`;
+  }
+
+  function printable(result) {
+    return /^(application\/pdf|image\/(jpeg|png|webp))$/.test(result.blob.type) && !/\.zip$/i.test(result.name);
+  }
+
+  async function printResult(index) {
+    const result = resultFiles[index];
+    if (!result || working) return;
+    working = true;
+    syncBusy();
+    try {
+      const { printBlob } = await import('./print.js');
+      await printBlob(result.blob, (current, total) => {
+        showProgress(status, true, current, total);
+        report('printPreparing', false, { current: number(current), total: number(total) });
+      });
+      report('ready');
+    } catch (error) {
+      if (active) report(error instanceof ToolError ? error.message : 'printFailed', true);
+    } finally {
+      working = false;
+      if (active) syncBusy();
+    }
   }
 
   function renderFiles(slot) {
@@ -500,6 +531,29 @@ export function mountWorkspace(form, tool, locale) {
         return [{ name: `${fileName(file)}-${settings.width}x${settings.height}.${extension}`, blob,
           width: settings.width, height: settings.height }];
       }
+      case 'pdf-long-image': {
+        const type = `image/${value('format')}`;
+        return [await pdfToLongImage(file, {
+          range: value('pages'), width: Number(value('width')), gap: value('gap'), type
+        }, progress('rendering'))];
+      }
+      case 'stamp-pdf': {
+        const watermarkOn = element('watermarkOn').checked;
+        const signature = images.get('signature');
+        if (!watermarkOn && !element('dateOn').checked && !signature) throw new ToolError('stampNothing');
+        const text = value('watermarkText').trim() || t('stampWatermarkDefault');
+        return [await stampPdf(file, {
+          range: value('pages'),
+          watermark: watermarkOn ? text : '',
+          opacity: Number(value('opacity')),
+          date: element('dateOn').checked ? dateStamp() : '',
+          dateCorner: value('dateCorner'),
+          signature,
+          signaturePosition: value('signaturePosition'),
+          signatureSize: Number(value('signatureSize')),
+          signaturePages: value('signaturePages')
+        }, progress('rendering'))];
+      }
       case 'organize-pdf':
         if (!pages.length) throw new ToolError('needPage');
         return [await organizePdf(file, pages, value('output') === 'split', progress('rendering'))];
@@ -554,6 +608,7 @@ export function mountWorkspace(form, tool, locale) {
   form.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || working) return;
+    if (button.dataset.print) return void printResult(Number(button.dataset.print));
     if (button.dataset.pick) form.querySelector(`[data-file="${button.dataset.pick}"]`).click();
     if (button.dataset.target) {
       element('targetKb').value = button.dataset.target;

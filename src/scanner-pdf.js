@@ -27,7 +27,38 @@ async function addTextLayer(bytes, layers) {
   return output.save();
 }
 
-export async function exportScans(pages, { paper, cards, limit, languages, name }, report, signal) {
+function bookHalves(canvas) {
+  if (canvas.width <= canvas.height * 1.15) return [canvas];
+  const half = Math.floor(canvas.width / 2);
+  return [0, half].map(left => {
+    const part = document.createElement('canvas');
+    part.width = left ? canvas.width - half : half;
+    part.height = canvas.height;
+    part.getContext('2d', { alpha: false }).drawImage(canvas, left, 0, part.width, part.height, 0, 0, part.width, part.height);
+    return part;
+  });
+}
+
+async function drawStamp(canvas, text) {
+  const size = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) * 0.026));
+  const font = `600 ${size}px 'Noto Sans Bengali Variable', 'Inter Variable', sans-serif`;
+  await document.fonts?.load(font, text).catch(() => {});
+  const context = canvas.getContext('2d');
+  context.save();
+  context.font = font;
+  context.textAlign = 'right';
+  context.textBaseline = 'bottom';
+  const x = canvas.width - size, y = canvas.height - size * 0.8;
+  context.lineJoin = 'round';
+  context.lineWidth = Math.max(3, size * 0.25);
+  context.strokeStyle = 'rgba(255,255,255,0.92)';
+  context.strokeText(text, x, y);
+  context.fillStyle = '#16372a';
+  context.fillText(text, x, y);
+  context.restore();
+}
+
+export async function exportScans(pages, { paper, cards, book, stamp, limit, languages, name }, report, signal) {
   const output = await PDFDocument.create();
   const layers = [];
   const text = [];
@@ -54,24 +85,28 @@ export async function exportScans(pages, { paper, cards, limit, languages, name 
       signal.throwIfAborted();
       current = index + 1;
       report(current, pages.length);
-      const canvas = await correctedPage(scan);
+      const corrected = await correctedPage(scan);
+      const parts = book ? bookHalves(corrected) : [corrected];
       try {
-        const dimensions = [...PageSizes[paper]];
-        if (canvas.width > canvas.height) dimensions.reverse();
-        const page = cardPage ?? output.addPage(dimensions);
-        const rectangle = placement(page, canvas, cards, index);
-        const jpeg = await canvasBlob(canvas);
-        const image = await output.embedJpg(await jpeg.arrayBuffer());
-        page.drawImage(image, rectangle);
-        if (worker) {
-          const { data } = await Promise.race([cancelled, worker.recognize(canvas, { pdfTextOnly: true }, { pdf: true, text: true })]);
-          if (data.pdf && data.text.trim()) {
-            text.push(data.text.trim());
-            layers.push({ index: cards ? 0 : index, rectangle, pdf: data.pdf });
+        for (const canvas of parts) {
+          if (stamp) await drawStamp(canvas, stamp);
+          const dimensions = [...PageSizes[paper]];
+          if (canvas.width > canvas.height) dimensions.reverse();
+          const page = cardPage ?? output.addPage(dimensions);
+          const rectangle = placement(page, canvas, cards, index);
+          const jpeg = await canvasBlob(canvas);
+          const image = await output.embedJpg(await jpeg.arrayBuffer());
+          page.drawImage(image, rectangle);
+          if (worker) {
+            const { data } = await Promise.race([cancelled, worker.recognize(canvas, { pdfTextOnly: true }, { pdf: true, text: true })]);
+            if (data.pdf && data.text.trim()) {
+              text.push(data.text.trim());
+              layers.push({ index: cards ? 0 : output.getPageCount() - 1, rectangle, pdf: data.pdf });
+            }
           }
         }
       } finally {
-        canvas.width = canvas.height = 0;
+        for (const canvas of new Set([corrected, ...parts])) canvas.width = canvas.height = 0;
       }
     }
     signal.throwIfAborted();

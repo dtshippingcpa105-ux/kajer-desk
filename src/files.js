@@ -391,3 +391,186 @@ export async function organizePdf(file, pages, split, onProgress) {
   }
   return { name: `${fileName(file)}-split.zip`, blob: await makeZip(results) };
 }
+
+// Canvas size limits shared by Chrome, Firefox and iOS Safari.
+const longImageMaxSide = 16_384;
+const longImageMaxArea = 16_777_216;
+const longImageMinWidth = 480;
+
+export async function pdfToLongImage(file, { range, width, gap, type }, onProgress) {
+  const { document: pdf, close } = await openRenderedPdf(file);
+  let canvas;
+  try {
+    const numbers = parsePageRange(range, pdf.numPages);
+    const ratios = [];
+    const widths = [];
+    for (const number of numbers) {
+      const page = await pdf.getPage(number);
+      const { width: pageWidth, height: pageHeight } = page.getViewport({ scale: 1 });
+      ratios.push(pageHeight / pageWidth);
+      widths.push(pageWidth);
+      page.cleanup();
+    }
+    const spacing = gap === 'none' ? 0 : gap === 'line' ? 2 : 24;
+    const totalAt = target => ratios.reduce((sum, ratio) => sum + Math.round(target * ratio), 0) + spacing * (ratios.length - 1);
+    let target = width;
+    let total = totalAt(target);
+    const shrink = Math.min(1, longImageMaxSide / total, Math.sqrt(longImageMaxArea / (target * total)));
+    if (shrink < 1) {
+      target = Math.floor(target * shrink * 0.98);
+      total = totalAt(target);
+    }
+    if (target < longImageMinWidth || total > longImageMaxSide || target * total > longImageMaxArea) {
+      throw new ToolError('longTooTall');
+    }
+    canvas = document.createElement('canvas');
+    canvas.width = target;
+    canvas.height = total;
+    const context = canvas.getContext('2d', { alpha: false });
+    context.fillStyle = gap === 'space' ? '#e8ede6' : gap === 'line' ? '#c9d3c6' : '#ffffff';
+    context.fillRect(0, 0, target, total);
+    let y = 0;
+    for (const [index, number] of numbers.entries()) {
+      onProgress(index + 1, numbers.length);
+      const height = Math.round(target * ratios[index]);
+      const rendered = await renderPdfPage(pdf, number, target / widths[index]);
+      try {
+        context.drawImage(rendered.canvas, 0, y, target, height);
+      } finally {
+        rendered.canvas.width = rendered.canvas.height = 0;
+      }
+      y += height + spacing;
+    }
+    const blob = await encodeCanvas(canvas, type, 0.88);
+    const extension = type === 'image/png' ? 'png' : 'jpg';
+    return { name: `${fileName(file)}-long.${extension}`, blob, width: target, height: total };
+  } finally {
+    if (canvas) canvas.width = canvas.height = 0;
+    await close();
+  }
+}
+
+const stampFont = "'Noto Sans Bengali Variable', 'Inter Variable', sans-serif";
+
+async function textPng(text, { size, weight = 700, color, angle = 0, halo = false }) {
+  const font = `${weight} ${size}px ${stampFont}`;
+  await document.fonts?.load(font, text).catch(() => {});
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = font;
+  const metrics = probe.measureText(text);
+  const textWidth = Math.ceil(metrics.width);
+  const textHeight = Math.ceil(size * 1.45);
+  const radians = angle * Math.PI / 180;
+  const boxWidth = Math.ceil(Math.abs(textWidth * Math.cos(radians)) + Math.abs(textHeight * Math.sin(radians))) + 8;
+  const boxHeight = Math.ceil(Math.abs(textWidth * Math.sin(radians)) + Math.abs(textHeight * Math.cos(radians))) + 8;
+  const canvas = document.createElement('canvas');
+  canvas.width = boxWidth;
+  canvas.height = boxHeight;
+  const context = canvas.getContext('2d');
+  context.translate(boxWidth / 2, boxHeight / 2);
+  context.rotate(-radians);
+  context.font = font;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  if (halo) {
+    context.lineJoin = 'round';
+    context.lineWidth = Math.max(2, size * 0.22);
+    context.strokeStyle = 'rgba(255,255,255,0.92)';
+    context.strokeText(text, 0, 0);
+  }
+  context.fillStyle = color;
+  context.fillText(text, 0, 0);
+  try {
+    return { bytes: await (await encodeCanvas(canvas, 'image/png')).arrayBuffer(), width: boxWidth, height: boxHeight };
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
+async function imagePng(image) {
+  const { width, height } = imageDimensions(image);
+  const scale = Math.min(1, 1600 / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  try {
+    return { bytes: await (await encodeCanvas(canvas, 'image/png')).arrayBuffer(), width: canvas.width, height: canvas.height };
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
+// Places an upright box on the page as the reader sees it, whatever the page's /Rotate value.
+function stampPlacement(page, degrees, boxWidth, boxHeight, anchor, margin) {
+  const crop = page.getCropBox();
+  const angle = ((page.getRotation().angle % 360) + 360) % 360;
+  const turned = angle === 90 || angle === 270;
+  const viewWidth = turned ? crop.height : crop.width;
+  const viewHeight = turned ? crop.width : crop.height;
+  let u = (viewWidth - boxWidth) / 2;
+  let v = (viewHeight - boxHeight) / 2;
+  if (anchor.includes('Left')) u = margin;
+  if (anchor.includes('Right')) u = viewWidth - boxWidth - margin;
+  if (anchor.startsWith('bottom')) v = margin;
+  if (anchor.startsWith('top')) v = viewHeight - boxHeight - margin;
+  const origin = {
+    0: [u, v], 90: [crop.width - v, u], 180: [crop.width - u, crop.height - v], 270: [v, crop.height - u]
+  }[angle];
+  return { x: crop.x + origin[0], y: crop.y + origin[1], width: boxWidth, height: boxHeight, rotate: degrees(angle), viewWidth, viewHeight };
+}
+
+export async function stampPdf(file, options, onProgress) {
+  const { degrees } = await import('../vendor/pdf-lib.mjs');
+  const pdf = await loadLibraryPdf(file);
+  const pages = pdf.getPages();
+  const textPages = new Set(parsePageRange(options.range, pages.length));
+  const signaturePages = new Set(options.signature ? {
+    last: [pages.length], first: [1], all: pages.map((_, index) => index + 1)
+  }[options.signaturePages] : []);
+  const watermark = options.watermark
+    ? await textPng(options.watermark, { size: 160, color: '#1f3b2d', angle: 32 }) : undefined;
+  const stamp = options.date ? await textPng(options.date, { size: 56, weight: 650, color: '#16372a', halo: true }) : undefined;
+  const signature = options.signature ? await imagePng(options.signature) : undefined;
+  const embedded = {
+    watermark: watermark && await pdf.embedPng(watermark.bytes),
+    stamp: stamp && await pdf.embedPng(stamp.bytes),
+    signature: signature && await pdf.embedPng(signature.bytes)
+  };
+  for (const [index, page] of pages.entries()) {
+    const number = index + 1;
+    onProgress(number, pages.length);
+    const probe = stampPlacement(page, degrees, 1, 1, 'center', 0);
+    const shorter = Math.min(probe.viewWidth, probe.viewHeight);
+    const margin = shorter * 0.05;
+    if (watermark && textPages.has(number)) {
+      const scale = Math.min(probe.viewWidth * 0.82 / watermark.width, probe.viewHeight * 0.82 / watermark.height);
+      const place = stampPlacement(page, degrees, watermark.width * scale, watermark.height * scale, 'center', 0);
+      page.drawImage(embedded.watermark, { ...place, opacity: options.opacity });
+    }
+    if (stamp && textPages.has(number)) {
+      const height = Math.max(9, shorter * 0.028);
+      const width = stamp.width * height / stamp.height;
+      page.drawImage(embedded.stamp, stampPlacement(page, degrees, width, height, options.dateCorner, margin * 0.6));
+    }
+    if (signature && signaturePages.has(number)) {
+      let width = probe.viewWidth * options.signatureSize;
+      let height = signature.height * width / signature.width;
+      const tallest = probe.viewHeight * 0.18;
+      if (height > tallest) {
+        width *= tallest / height;
+        height = tallest;
+      }
+      page.drawImage(embedded.signature, stampPlacement(page, degrees, width, height, options.signaturePosition, margin));
+    }
+  }
+  return { name: `${fileName(file)}-signed.pdf`, blob: await savePdf(pdf) };
+}
+
+export function dateStamp(date = new Date()) {
+  const bangla = document.documentElement.lang === 'bn';
+  const locale = bangla ? 'bn-BD' : 'en-GB';
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
+  return `${day.replace(',', '')}, ${time}`;
+}

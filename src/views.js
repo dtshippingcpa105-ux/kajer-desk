@@ -23,7 +23,9 @@ const related = {
   'bijoy-unicode': ['scan-text', 'pdf-to-word', 'job-photo'],
   'word-to-pdf': ['compress-pdf', 'merge-pdf', 'pdf-to-word'],
   'pdf-to-word': ['scan-text', 'bijoy-unicode', 'compress-pdf'],
-  'scan-text': ['bijoy-unicode', 'pdf-to-word', 'pdf-to-jpg']
+  'scan-text': ['bijoy-unicode', 'pdf-to-word', 'pdf-to-jpg'],
+  'pdf-long-image': ['pdf-to-jpg', 'compress-pdf', 'organize-pdf'],
+  'stamp-pdf': ['document-scanner', 'compress-pdf', 'merge-pdf']
 };
 
 export function relatedView(tool, available) {
@@ -215,6 +217,28 @@ function settings({ id, localWord }) {
       ${select('format', 'format', [['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP']])}
       ${numeric('maxKb', 'maxKb', { max: 40000, placeholder: 'optional' })}
       ${select('fit', 'fit', [['crop', 'cropFill'], ['contain', 'fitInside']])}`,
+    'pdf-long-image': `<label class="field">${label('pages')}<input type="text" name="pages" placeholder="1, 3–5" aria-describedby="long-range-help"></label>
+      <p id="long-range-help" class="field-note" data-t="pageRangeHint"></p>
+      ${select('width', 'longWidth', [[900, 'longNormal'], [1400, 'longHigh']])}
+      ${select('gap', 'longGap', [['line', 'longGapLine'], ['space', 'longGapSpace'], ['none', 'longGapNone']])}
+      ${select('format', 'format', [['jpeg', 'JPG'], ['png', 'PNG']])}
+      <p class="field-note" data-t="longHint"></p>`,
+    'stamp-pdf': `<div class="stamp-group">
+        <label class="scanner-choice"><input type="checkbox" name="watermarkOn" checked>${label('stampWatermarkOn')}</label>
+        <label class="field">${label('stampWatermarkText')}<input type="text" name="watermarkText" maxlength="60" data-placeholder="stampWatermarkDefault"></label>
+        ${select('opacity', 'stampOpacity', [['0.16', 'stampLight'], ['0.26', 'stampMedium'], ['0.4', 'stampStrong']])}
+      </div>
+      <div class="stamp-group">
+        <label class="scanner-choice"><input type="checkbox" name="dateOn">${label('stampDateOn')}</label>
+        ${select('dateCorner', 'stampDateCorner', [['topRight', 'topRight'], ['topLeft', 'topLeft'], ['bottomRight', 'bottomRight'], ['bottomLeft', 'bottomLeft']])}
+      </div>
+      <label class="field">${label('pages')}<input type="text" name="pages" placeholder="1, 3–5" aria-describedby="stamp-range-help"></label>
+      <p id="stamp-range-help" class="field-note" data-t="stampPagesHint"></p>
+      <div class="stamp-group">
+        ${select('signaturePosition', 'stampSigPosition', [['bottomRight', 'bottomRight'], ['bottomLeft', 'bottomLeft'], ['bottomCenter', 'bottomCenter'], ['topRight', 'topRight']])}
+        ${select('signatureSize', 'stampSigSize', [['0.22', 'stampSmall'], ['0.3', 'stampMedium'], ['0.4', 'stampLarge']])}
+        ${select('signaturePages', 'stampSigPages', [['last', 'stampLastPage'], ['first', 'stampFirstPage'], ['all', 'stampAllPages']])}
+      </div>`,
     'job-photo': '<p class="field-note" data-t="jobNote"></p>',
     'organize-pdf': `${select('output', 'output', [['organized', 'organized'], ['split', 'split']])}
       <p class="field-note" data-t="organizeTip"></p>`
@@ -259,6 +283,12 @@ export function workspaceView(tool) {
         <p id="job-doc-help" class="field-note" data-t="jobDocHint"></p>
       </div>
     </section>`;
+  } else if (tool.id === 'stamp-pdf') {
+    area = `${upload('main', 'pdf')}
+    <section class="stamp-signature" aria-labelledby="signature-title">
+      ${upload('signature', 'image', false, 'stampSignature', 'stampSignatureLimits')}
+      <p class="field-note" data-t="stampSigNote"></p>
+    </section>`;
   } else {
     area = upload('main', tool.input, tool.multiple);
   }
@@ -283,7 +313,7 @@ export function workspaceView(tool) {
               <li><span>${icon('download')}</span><b data-t="step3"></b></li>
             </ol>
             <div data-results class="results" hidden></div>
-            ${['compress-pdf', 'job-photo', 'word-to-pdf'].includes(tool.id) ? resultPreview() : ''}
+            ${['compress-pdf', 'job-photo', 'word-to-pdf', 'stamp-pdf'].includes(tool.id) ? resultPreview() : ''}
           </div>
           <aside class="settings" aria-labelledby="settings-title">
             <h2 id="settings-title" data-t="optionTitle"></h2>

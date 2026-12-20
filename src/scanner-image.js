@@ -140,6 +140,11 @@ function improve(cv, canvas, filter) {
     cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
     if (filter === 'gray') {
       cv.imshow(canvas, gray);
+    } else if (filter === 'slides') {
+      // A light median blur softens screen moiré before a gentle contrast lift.
+      cv.medianBlur(source, normalized, 3);
+      normalized.convertTo(normalized, -1, 1.12, -12);
+      cv.imshow(canvas, normalized);
     } else if (filter === 'bw') {
       const block = Math.max(3, Math.floor(Math.min(canvas.width, canvas.height) / 28) | 1);
       cv.adaptiveThreshold(gray, normalized, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, block, 12);
@@ -160,8 +165,8 @@ function improve(cv, canvas, filter) {
       const pixels = source.data;
       const illumination = lighting.data;
       const grayscale = gray.data;
-      const factor = filter === 'vivid' ? 1.23 : 1;
-      const brightness = filter === 'vivid' ? 255 : 246;
+      const factor = { vivid: 1.23, whiteboard: 1.5 }[filter] ?? 1;
+      const brightness = { vivid: 255, whiteboard: 272 }[filter] ?? 246;
       for (let p = 0; p < illumination.length; p++) {
         const base = Math.max(48, illumination[p]);
         const grayValue = grayscale[p];

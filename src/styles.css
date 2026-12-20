@@ -761,3 +761,22 @@ html { scroll-padding-block: 82px 16px; }
   }
 }
 [data-theme=dark] .dropzone.dragging { background-color: #254b3c; }
+
+/* Result actions, stamping options and printing */
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.stamp-group { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.stamp-signature { border-top: 1px solid var(--line); margin-top: 17px; padding-top: 17px; }
+.print-root { display: none; }
+@media (max-width: 610px) {
+  .result-row { flex-wrap: wrap; }
+  .result-actions { width: 100%; justify-content: stretch; }
+  .result-actions > * { flex: 1 1 140px; }
+}
+@media print {
+  html.printing body > :not(.print-root) { display: none !important; }
+  html.printing .print-root { display: block; }
+  html.printing, html.printing body { background: #fff !important; margin: 0; padding: 0; }
+  .print-page { display: block; width: 100%; height: auto; break-after: page; page-break-after: always; }
+  .print-page:last-child { break-after: auto; page-break-after: auto; }
+  @page { margin: 8mm; }
+}

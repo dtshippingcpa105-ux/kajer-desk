@@ -10,7 +10,7 @@ export function scannerView(tool) {
   return `<section class="workspace document-scanner">
     ${workspaceHeading(tool)}
     <div class="scanner-entry">
-      ${select('mode', 'scannerMode', [['document', 'scannerDoc'], ['id', 'scannerId'], ['signature', 'scannerSignature'], ['qr', 'scannerQr']])}
+      ${select('mode', 'scannerMode', [['document', 'scannerDoc'], ['book', 'scannerBook'], ['id', 'scannerId'], ['signature', 'scannerSignature'], ['qr', 'scannerQr']])}
       <p class="field-note" data-mode-hint hidden></p>
     </div>
     <p class="field-note" role="status" data-share-result hidden></p>
@@ -75,7 +75,7 @@ export function scannerView(tool) {
             </div>
           </div>
           <div data-corrected>
-            ${select('filter', 'scannerFilter', [['original', 'scannerOriginal'], ['vivid', 'scannerColor'], ['bw', 'scannerBW'], ['gray', 'scannerGray'], ['shadow', 'scannerShadow']])}
+            ${select('filter', 'scannerFilter', [['original', 'scannerOriginal'], ['vivid', 'scannerColor'], ['bw', 'scannerBW'], ['gray', 'scannerGray'], ['shadow', 'scannerShadow'], ['whiteboard', 'scannerWhiteboard'], ['slides', 'scannerSlides']])}
             <div class="scanner-corrected-frame">
               <canvas data-preview role="img" data-a="scannerPreview"></canvas>
               <div class="scanner-highlight-draft" hidden></div>
@@ -101,6 +101,7 @@ export function scannerView(tool) {
             ${select('paper', 'scannerSize', [['A4'], ['Letter']])}
             <label class="field">${label('scannerLimit')}<input type="text" inputmode="numeric" maxlength="6" data-kb placeholder="200"></label>
             <label class="scanner-choice"><input type="checkbox" data-searchable>${label('scannerSearchable')}</label>
+            <label class="scanner-choice"><input type="checkbox" data-stamp>${label('scannerStamp')}</label>
             <div data-ocr-options hidden>
               ${select('ocr', 'scannerOcrLang', [['ben+eng', 'scanMixed'], ['ben', 'scanBangla'], ['eng', 'scanEnglish']])}
             </div>
@@ -112,7 +113,10 @@ export function scannerView(tool) {
           </div>
           <div class="scanner-output" data-output hidden>
             <img data-signature-result alt="" hidden>
-            <a class="button primary" data-download download>${icon('download')}${label('download')}</a>
+            <div class="scanner-actions">
+              <a class="button primary" data-download download>${icon('download')}${label('download')}</a>
+              ${button('print', 'print', 'subtle', 'print')}
+            </div>
             <small data-output-size></small>
           </div>
           <p class="status" data-scanner-status role="status" hidden></p>

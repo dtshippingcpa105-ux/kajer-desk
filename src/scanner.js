@@ -1,5 +1,5 @@
 import { showProgress } from './progress.js';
-import { fileName, isPdfFile, openRenderedPdf, renderPdfPage, ToolError } from './files.js';
+import { dateStamp, fileName, isPdfFile, openRenderedPdf, renderPdfPage, ToolError } from './files.js';
 import { mountScannerCamera, overlayPoints, readBarcode } from './scanner-camera.js';
 import { canvasBlob, correctedPage, detectPaper, fullCorners, imageCanvas, loadVision, scaledCanvas, transparentSignature, validCorners } from './scanner-image.js';
 import { sendJobSignature } from './scanner-handoff.js';
@@ -138,7 +138,7 @@ export function mountScanner(root, { t, number, apply }) {
     find('[data-leave="save"]').disabled = !!work || !pages.length;
     if (message) report(message.key, message.error, message.values);
     if (cameraMessage) find('[data-camera-message]').textContent = t(cameraMessage);
-    const hint = { qr: 'scannerQrHint', id: 'scannerIdHint', signature: 'scannerSigHint' }[mode()];
+    const hint = { qr: 'scannerQrHint', id: 'scannerIdHint', signature: 'scannerSigHint', book: 'scannerBookHint' }[mode()];
     const modeHint = find('[data-mode-hint]');
     modeHint.hidden = !hint;
     modeHint.textContent = hint ? t(hint) : '';
@@ -161,7 +161,7 @@ export function mountScanner(root, { t, number, apply }) {
     action('send').disabled = !!work || !signatureResult;
     action('save').disabled = !!work || !pages.length;
     action('undo').disabled = !!work || !page()?.marks.length;
-    for (const name of ['files', 'photo', 'capture', 'clear', 'corners', 'rotate', 'remove', 'reset', 'straighten', 'offline']) {
+    for (const name of ['files', 'photo', 'capture', 'clear', 'corners', 'rotate', 'remove', 'reset', 'straighten', 'offline', 'print']) {
       action(name).disabled = !!work;
     }
     if (result) find('[data-output-size]').textContent = `${number(result.blob.size / 1000, 1)} KB`;
@@ -483,7 +483,8 @@ export function mountScanner(root, { t, number, apply }) {
       const name = fileName({ name: `${find('[data-doc-name]').value.trim() || 'scan'}.pdf` }) + '.pdf';
       const { exportScans } = await import('./scanner-pdf.js');
       const languages = find('[data-searchable]').checked ? choice('ocr').value : '';
-      const output = await exportScans(pages, { paper: choice('paper').value, cards: mode() === 'id', limit: +digits, languages, name },
+      const stamp = find('[data-stamp]').checked ? dateStamp() : '';
+      const output = await exportScans(pages, { paper: choice('paper').value, cards: mode() === 'id', book: mode() === 'book', stamp, limit: +digits, languages, name },
         (current, total) => {
           showProgress(status, true, current, total);
           report('rendering', false, { current: number(current), total: number(total) });
@@ -492,6 +493,15 @@ export function mountScanner(root, { t, number, apply }) {
       searchableText = output.text;
       publishOutput(output.name, output.blob);
       report(languages && !output.text ? 'scannerOcrNone' : 'ready');
+    }),
+    print: () => run(async () => {
+      if (!result) return;
+      const { printBlob } = await import('./print.js');
+      await printBlob(result.blob, (current, total) => {
+        showProgress(status, true, current, total);
+        report('printPreparing', false, { current: number(current), total: number(total) });
+      });
+      report('ready');
     }),
     extract: () => run(async () => {
       const blob = await transparentSignature(page());

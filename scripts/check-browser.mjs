@@ -135,7 +135,7 @@ try {
     };
   });
   assert.deepEqual(branding, { name: 'WorkNest', favicon: './assets/brand/worknest-64.png', iconPurposes: ['any', 'any', 'maskable'] });
-  assert.equal(await page.locator('.tool-card').count(), 12);
+  assert.equal(await page.locator('.tool-card').count(), 14);
   await page.locator('#tool-search').fill('teletalk');
   assert.equal(await page.locator('.tool-card').count(), 1);
   await page.locator('#tool-search').clear();
