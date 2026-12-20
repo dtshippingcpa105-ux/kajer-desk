@@ -1,58 +1,19 @@
-// Motion layer: scroll reveals, counters, hero parallax, card spotlight and route transitions.
-// Everything here is decorative and switches off when the visitor prefers reduced motion.
-
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-let revealObserver;
-
-function countUp(node, format) {
-  const target = Number(node.dataset.count) || 0;
-  const suffix = node.dataset.suffix ?? '';
-  const show = value => { node.textContent = `${format(value)}${suffix}`; };
-  if (reduced() || node.dataset.counted) {
-    show(target);
-    return;
-  }
-  node.dataset.counted = 'true';
-  const start = performance.now();
-  const duration = 1300;
-  const step = now => {
-    const progress = Math.min(1, (now - start) / duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    show(Math.round(target * eased));
-    if (progress < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
 
 export function observeReveals(root, format) {
-  const targets = root.querySelectorAll('[data-reveal], .stats');
-  const counters = root.querySelectorAll('[data-count]');
-  if (!('IntersectionObserver' in window) || reduced()) {
-    targets.forEach(node => node.classList.add('is-visible'));
-    counters.forEach(node => countUp(node, format));
-    return;
+  for (const node of root.querySelectorAll('[data-count]')) {
+    const text = format(Number(node.dataset.count));
+    if (node.textContent !== text) node.textContent = text;
   }
-  // Counters that already ran only need their digits in the current language.
-  counters.forEach(node => { if (node.dataset.counted) countUp(node, format); });
-  revealObserver?.disconnect();
-  revealObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add('is-visible');
-      entry.target.querySelectorAll('[data-count]').forEach(node => countUp(node, format));
-      revealObserver.unobserve(entry.target);
-    }
-  }, { threshold: 0.18, rootMargin: '0px 0px -40px 0px' });
-  targets.forEach(node => {
-    if (!node.classList.contains('is-visible')) revealObserver.observe(node);
-  });
+  root.querySelectorAll('[data-reveal], .stats').forEach(node => node.classList.add('is-visible'));
 }
 
 export function animateRoute(main) {
   if (reduced()) return;
-  main.classList.remove('route-enter');
-  void main.offsetWidth;
-  main.classList.add('route-enter');
+  main.querySelector('.work-heading, .library-heading')?.animate(
+    [{ transform: 'translateY(5px)' }, { transform: 'none' }],
+    { duration: 220, easing: 'ease-out' }
+  );
 }
 
 export function initMotion() {

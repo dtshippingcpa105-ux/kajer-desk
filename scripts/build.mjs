@@ -2,6 +2,10 @@ import { access, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promise
 import { createHash } from 'node:crypto';
 import { modelFiles, modelFolder, modelName } from './translation-model.mjs';
 
+import { tools, translate } from '../src/content.js';
+import { cardView, homeView, escapeHtml } from '../src/views.js';
+import { icon } from '../src/icons.js';
+
 const root = new URL('../', import.meta.url);
 const pages = process.argv.includes('--pages');
 const output = pages ? 'dist-pages/' : 'dist/';
@@ -20,7 +24,17 @@ for (const name of ['vendor', 'vendor/ocr', 'vendor/translation', 'fonts', 'pdf-
 for (const name of ['assets', 'src', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml']) {
   await cp(new URL(name, root), new URL(name, dist), { recursive: true });
 }
-const index = await readFile(new URL('index.html', root), 'utf8');
+// Render the default locale at build time using the same templates as client navigation.
+const bn = (key, values) => translate('bn', key, values);
+const digits = new Intl.NumberFormat('bn-BD');
+const home = homeView(pages, tools.length)
+  .replace('<div class="tool-grid"></div>', '<div class="tool-grid">' + tools.map((tool, i) => cardView(tool, bn, i)).join('') + '</div>')
+  .replace('aria-live="polite"></p>', 'aria-live="polite">' + bn('resultCount', { count: digits.format(tools.length) }) + '</p>')
+  .replace(/data-count="(\d+)">\d+/g, (_, value) => 'data-count="' + value + '">' + digits.format(value));
+const index = (await readFile(new URL('index.html', root), 'utf8'))
+  .replace('tabindex="-1"></main>', 'tabindex="-1">' + home + '</main>')
+  .replace(/data-icon="([^"]+)"><\/span>/g, (_, key) => 'data-icon="' + key + '">' + icon(key) + '</span>')
+  .replace(/data-t="([^"]+)"><\//g, (_, key) => 'data-t="' + key + '">' + escapeHtml(bn(key)) + '</');
 await writeFile(new URL('index.html', dist), pages ? index.replace('<html lang="bn">', '<html lang="bn" data-public-demo>') : index);
 for (const name of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
   await cp(new URL(`pdfjs-dist/${name}`, packages), new URL(`pdf-assets/${name}`, dist), { recursive: true });

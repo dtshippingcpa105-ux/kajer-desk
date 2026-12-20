@@ -26,6 +26,15 @@
     <meta name="twitter:title" content="WorkNest · Your Everyday Workspace">
     <meta name="twitter:image" content="https://dtshippingcpa105-ux.github.io/kajer-desk/assets/brand/worknest-share.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"WorkNest","slogan":"Your Everyday Workspace","url":"https://dtshippingcpa105-ux.github.io/kajer-desk/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":["bn","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"}}</script>
+    <script>
+      try {
+        const mode = localStorage.getItem('worknest-theme');
+        if (mode === 'dark' || (!mode && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark';
+      } catch {}
+    </script>
+    <link rel="preload" href="./fonts/bengali.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./src/styles.css">
   </head>
   <body>
@@ -41,10 +50,18 @@
           <button type="button" data-lang="bn" lang="bn">বাংলা</button>
           <button type="button" data-lang="en" lang="en">EN</button>
         </div>
+        <button type="button" class="theme-switch" data-a="theme" aria-pressed="false"><span data-icon="moon"></span><span data-icon="sun"></span></button>
         <button type="button" class="menu-toggle" aria-controls="site-nav" aria-expanded="false" data-a="menu"><span></span><span></span><span></span></button>
       </div>
     </header>
     <main id="main" class="shell" tabindex="-1"></main>
+    <nav class="mobile-dock" data-a="quickNav">
+      <a href="#home"><span data-icon="home"></span><span data-t="home"></span></a>
+      <a href="#tools"><span data-icon="grid"></span><span data-t="navTools"></span></a>
+      <a href="#document-scanner"><span data-icon="scan"></span><span data-t="scanNav"></span></a>
+      <a href="#favourites"><span data-icon="star"></span><span data-t="favourites"></span></a>
+      <a href="#recent"><span data-icon="history"></span><span data-t="recent"></span></a>
+    </nav>
     <footer class="site-footer">
       <div class="shell footer-grid">
         <div class="footer-about">

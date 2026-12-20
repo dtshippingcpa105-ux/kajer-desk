@@ -74,7 +74,7 @@ export function homeView(publicDemo = false, toolTotal = 0) {
     </section>
     <section class="stats" data-a="brand">
       <div class="stat"><strong data-count="${toolTotal}">${toolTotal}</strong><span data-t="statTools"></span></div>
-      <div class="stat"><strong>0</strong><span data-t="statPrivate"></span></div>
+      <div class="stat"><strong data-count="0">0</strong><span data-t="statPrivate"></span></div>
       <div class="stat"><strong data-count="2">2</strong><span data-t="statLang"></span></div>
       <div class="stat stat-flow"><span class="flow-label">${icon('shield')}<span data-t="onDevice"></span></span><span class="flow-track" aria-hidden="true"><i></i></span></div>
     </section>
@@ -86,6 +86,10 @@ export function homeView(publicDemo = false, toolTotal = 0) {
           <input type="search" id="tool-search" data-a="search" data-placeholder="search" autocomplete="off">
         </label>
       </div>
+      <div class="collections">
+        <a href="#favourites">${icon('star')}${label('favourites')}<span data-saved-count>০</span></a>
+        <a href="#recent">${icon('history')}${label('recent')}</a>
+      </div>
       <div class="library-toolbar">
         <div class="filters" role="group" data-a="filters">
           <button type="button" data-filter="all">${icon('grid')}${label('all')}</button>
@@ -95,6 +99,7 @@ export function homeView(publicDemo = false, toolTotal = 0) {
         </div>
         <p class="tool-count" aria-live="polite"></p>
       </div>
+      <div class="recent-note" hidden>${label('recentHint')}<button type="button" data-clear-recent data-t="clearRecent"></button></div>
       <div class="tool-grid"></div>
     </section>
     <section class="steps" aria-labelledby="steps-title" data-reveal>
@@ -111,17 +116,19 @@ export function homeView(publicDemo = false, toolTotal = 0) {
     </section>`;
 }
 
-export function cardView(tool, t, index = 0) {
+export function cardView(tool, t, index = 0, saved = false) {
   const popular = popularTools.includes(tool.id);
   const featured = featuredTools.includes(tool.id);
-  return `<a class="tool-card${popular ? ' is-popular' : ''}${featured ? ' is-featured' : ''}" href="#${tool.id}" style="--i:${index}">
+  return `<article class="tool-tile${featured ? ' wide' : ''}"><a class="tool-card${popular ? ' is-popular' : ''}${featured ? ' is-featured' : ''}" href="#${tool.id}" style="--i:${index}">
     <span class="card-glow" aria-hidden="true"></span>
     <span class="tool-icon ${tool.color}">${icon(tool.icon)}</span>
     ${popular ? `<span class="badge">${t('popularTool')}</span>` : ''}
     <h3>${t(tool.id)}</h3>
     <p>${t(`${tool.id}Desc`)}</p>
     <span class="card-arrow">${icon('arrow')}</span>
-  </a>`;
+  </a>
+    <button type="button" class="save-tool" data-save="${tool.id}" aria-label="${escapeHtml(t('saveTool', {name:t(tool.id)}))}" aria-pressed="${saved}">${icon('star')}</button>
+  </article>`;
 }
 
 function upload(slot, kind, multiple = false, title, limits) {

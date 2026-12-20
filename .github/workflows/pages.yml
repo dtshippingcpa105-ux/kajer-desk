@@ -30,6 +30,7 @@ jobs:
       - run: npm run setup:models
       - run: npm run build:pages
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium --only-shell
+      - run: node scripts/check-design.mjs
       - run: node scripts/check-stability.mjs
       - run: node scripts/check-pages-word.mjs
       - run: node scripts/check-scanner.mjs

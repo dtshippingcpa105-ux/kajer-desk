@@ -1,3 +1,4 @@
+import { showProgress } from './progress.js';
 import { icon } from './icons.js';
 import { escapeHtml } from './views.js';
 import { mountResultPreview } from './result-preview.js';
@@ -97,6 +98,7 @@ export function mountWorkspace(form, tool, locale) {
   }
 
   function syncBusy() {
+    showProgress(status, working || pending.size > 0);
     fieldset.disabled = working;
     processButton.disabled = pending.size > 0;
     form.setAttribute('aria-busy', String(working || pending.size > 0));
@@ -412,6 +414,7 @@ export function mountWorkspace(form, tool, locale) {
   function progress(key) {
     return (current, total, attempt) => {
       if (!active) throw new DOMException('Cancelled', 'AbortError');
+      showProgress(status, true, current, total);
       report(attempt > 1 ? 'compressAttempt' : key, false, {
         current: number(current), total: number(total), attempt: number(attempt ?? 1)
       });

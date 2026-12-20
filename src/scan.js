@@ -1,3 +1,4 @@
+import { showProgress } from './progress.js';
 import { isPdfFile, ToolError } from './files.js';
 import { icon } from './icons.js';
 import { label, workspaceHeading } from './views.js';
@@ -88,6 +89,9 @@ export function mountScan(form, { t, number, apply }) {
   let message;
 
   function renderMessages() {
+    if (message?.detail.percent !== undefined && form.getAttribute('aria-busy') === 'true') {
+      showProgress(get('[data-scan-status]'), true, message.detail.percent, 100);
+    }
     const detail = message ? Object.fromEntries(Object.entries(message.detail).map(([key, value]) => [key, number(value)])) : {};
     for (const selector of ['[data-scan-status]', '[data-scan-result-status]']) {
       const node = get(selector);
@@ -151,6 +155,7 @@ export function mountScan(form, { t, number, apply }) {
   }
 
   function busy(value) {
+    showProgress(get('[data-scan-status]'), value);
     fieldset.disabled = value;
     form.setAttribute('aria-busy', String(value));
   }

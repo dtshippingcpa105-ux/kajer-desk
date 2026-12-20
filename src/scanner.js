@@ -1,3 +1,4 @@
+import { showProgress } from './progress.js';
 import { fileName, isPdfFile, openRenderedPdf, renderPdfPage, ToolError } from './files.js';
 import { mountScannerCamera, overlayPoints, readBarcode } from './scanner-camera.js';
 import { canvasBlob, correctedPage, detectPaper, fullCorners, imageCanvas, loadVision, scaledCanvas, transparentSignature, validCorners } from './scanner-image.js';
@@ -421,6 +422,7 @@ export function mountScanner(root, { t, number, apply }) {
   async function run(operation) {
     if (work || cancel.signal.aborted) return;
     work = true;
+    showProgress(status, true);
     report('scannerWorking');
     refresh();
     try {
@@ -430,6 +432,7 @@ export function mountScanner(root, { t, number, apply }) {
       if (!cancel.signal.aborted) report(error instanceof ToolError ? error.message : 'genericError', true);
     } finally {
       work = false;
+      showProgress(status, false);
       if (!cancel.signal.aborted) refresh();
     }
   }
@@ -481,7 +484,10 @@ export function mountScanner(root, { t, number, apply }) {
       const { exportScans } = await import('./scanner-pdf.js');
       const languages = find('[data-searchable]').checked ? choice('ocr').value : '';
       const output = await exportScans(pages, { paper: choice('paper').value, cards: mode() === 'id', limit: +digits, languages, name },
-        (current, total) => report('rendering', false, { current: number(current), total: number(total) }), cancel.signal);
+        (current, total) => {
+          showProgress(status, true, current, total);
+          report('rendering', false, { current: number(current), total: number(total) });
+        }, cancel.signal);
       cancel.signal.throwIfAborted();
       searchableText = output.text;
       publishOutput(output.name, output.blob);
