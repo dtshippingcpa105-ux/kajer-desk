@@ -95,7 +95,14 @@ try {
   await thumbs.first().waitFor();
   await action('camera').click();
   await action('corners').click();
-  await page.locator('[data-corner="0"]').press('ArrowRight');
+  const corner = page.locator('[data-corner="0"]');
+  // press() alone can send a key to the previously focused button while the editor is hidden.
+  await corner.waitFor({ state: 'visible' });
+  await page.waitForFunction(() => !document.querySelector('[data-action="straighten"]').disabled);
+  await corner.focus();
+  const before = await corner.evaluate(el => el.style.left);
+  await corner.press('ArrowRight');
+  assert.notEqual(await corner.evaluate(el => el.style.left), before, 'ArrowRight moves the first corner');
   await page.locator('.scanner-magnifier').waitFor();
   assert.ok(await page.locator('[data-original]').evaluate(image => image.complete && image.naturalWidth > 0));
   await action('straighten').click();
