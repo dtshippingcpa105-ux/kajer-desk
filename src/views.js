@@ -65,7 +65,7 @@ export function homeView(publicDemo = false, toolTotal = 0) {
           <div class="art-orbit orbit-wide"></div>
           <div class="art-orbit orbit-small"></div>
           <span class="orbit-dot"></span>
-          <div class="art-brand"><img src="./assets/brand/worknest-192.png" alt="" width="192" height="192"></div>
+          <div class="art-brand"><picture><source media="(max-width:610px)" srcset="./assets/brand/worknest-64.png"><img src="./assets/brand/worknest-192.png" alt="" width="192" height="192"></picture></div>
           <span class="art-tool art-tool-pdf">${icon('file')}</span>
           <span class="art-tool art-tool-scan">${icon('scan')}</span>
           <span class="art-tool art-tool-text">${icon('text')}</span>

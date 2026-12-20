@@ -30,7 +30,7 @@
   color: var(--ink);
   background: var(--bg);
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  text-rendering: auto;
 }
 
 :root[lang="bn"] {
@@ -243,7 +243,7 @@ main:focus { outline: none; }
 .scan-results { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 13px; }
 .scan-results label { display: block; margin-bottom: 8px; font-size: .98rem; font-weight: 720; }
 .scan-results textarea { display: block; width: 100%; min-width: 0; margin-bottom: 8px; padding: 10px;
-  border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #fafcf8; font: inherit; resize: vertical; }
+  border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--paper); font: inherit; resize: vertical; }
 .scan-translation { margin-top: 14px; }
 .scan-results > .field-note { margin-top: 9px; }
 .scan-direct { width: 100%; margin-top: 8px; }
@@ -751,3 +751,13 @@ html { scroll-padding-block: 82px 16px; }
   .mobile-dock a[aria-current] svg { animation: dock-in .21s ease-out; }
   @keyframes dock-in { from { transform: translateY(3px); } }
 }
+
+@supports (content-visibility: auto) {
+  .steps, .privacy { content-visibility: auto; contain-intrinsic-block-size: auto 240px; }
+  @media (max-width:610px) {
+    .tool-tile { content-visibility: auto; contain-intrinsic-block-size: auto 96px; }
+    .tool-tile:has(.is-popular) { contain-intrinsic-block-size: auto 116px; }
+    .steps { contain-intrinsic-block-size: auto 390px; }
+  }
+}
+[data-theme=dark] .dropzone.dragging { background-color: #254b3c; }

@@ -33,8 +33,11 @@
           document.documentElement.dataset.theme = 'dark';
       } catch {}
     </script>
-    <link rel="preload" href="./fonts/bengali.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="modulepreload" href="./src/main.js">
+    <link rel="modulepreload" href="./src/content.js">
+    <link rel="modulepreload" href="./src/views.js">
+    <link rel="modulepreload" href="./src/icons.js">
+    <link rel="modulepreload" href="./src/scanner-copy.js">
     <link rel="stylesheet" href="./src/styles.css">
   </head>
   <body>

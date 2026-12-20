@@ -60,7 +60,7 @@ function apply(root) {
   root.querySelectorAll('[data-placeholder]').forEach(node => { node.placeholder = t(node.dataset.placeholder); });
 }
 
-function renderTools(initial = false) {
+function renderTools() {
   const source = collection === 'recent' ? recent.map(id => known.get(id)) :
     collection === 'favourites' ? Array.from(saved, id => known.get(id)) : indexedTools;
   main.querySelector('[data-saved-count]').textContent = number(saved.size);
@@ -73,12 +73,8 @@ function renderTools(initial = false) {
   );
   const grid = main.querySelector('.tool-grid');
   const empty = source.length ? 'empty' : collection === 'recent' ? 'noRecent' : 'noSaved';
-  if (!initial || language !== 'bn' || collection || !grid.children.length) {
-    grid.innerHTML = list.length ? list.map((tool, index) => cardView(tool, t, index, saved.has(tool.id))).join('')
-      : `<p class="no-tools">${t(empty)}</p>`;
-  } else {
-    grid.querySelectorAll('[data-save]').forEach(button => button.setAttribute('aria-pressed', String(saved.has(button.dataset.save))));
-  }
+  grid.innerHTML = list.length ? list.map((tool, index) => cardView(tool, t, index, saved.has(tool.id))).join('')
+    : `<p class="no-tools">${t(empty)}</p>`;
   main.querySelector('.tool-count').textContent = list.length === 1
     ? t('oneTool') : t('resultCount', { count: number(list.length) });
   main.querySelectorAll('[data-filter]').forEach(button => {
@@ -92,9 +88,19 @@ function refresh(initial = false) {
   document.querySelector('meta[name=description]').content = mountedTool
     ? t(`${mountedTool.id}Desc`) : t('heroDescription');
   for (const button of languageButtons) button.setAttribute('aria-pressed', String(button.dataset.lang === language));
+  // The default home is already localised, labelled and rendered by the build.
+  if (initial && !mountedTool && !collection && language === 'bn' && main.querySelector('.tool-tile')) {
+    if (saved.size) {
+      main.querySelector('[data-saved-count]').textContent = number(saved.size);
+      main.querySelectorAll('[data-save]').forEach(button => {
+        if (saved.has(button.dataset.save)) button.setAttribute('aria-pressed', 'true');
+      });
+    }
+    return;
+  }
   apply(document);
   if (workspace) workspace.refresh();
-  else if (main.querySelector('.tool-grid')) renderTools(initial);
+  else if (main.querySelector('.tool-grid')) renderTools();
   observeReveals(main, number);
 }
 

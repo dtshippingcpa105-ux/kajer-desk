@@ -34,7 +34,11 @@ const home = homeView(pages, tools.length)
 const index = (await readFile(new URL('index.html', root), 'utf8'))
   .replace('tabindex="-1"></main>', 'tabindex="-1">' + home + '</main>')
   .replace(/data-icon="([^"]+)"><\/span>/g, (_, key) => 'data-icon="' + key + '">' + icon(key) + '</span>')
-  .replace(/data-t="([^"]+)"><\//g, (_, key) => 'data-t="' + key + '">' + escapeHtml(bn(key)) + '</');
+  .replace(/data-t="([^"]+)"><\//g, (_, key) => 'data-t="' + key + '">' + escapeHtml(bn(key)) + '</')
+  .replace(/data-(a|placeholder)="([^"]+)"/g, (attr, type, key) =>
+    attr + ' ' + (type === 'a' ? 'aria-label' : 'placeholder') + '="' + escapeHtml(bn(key)) + '"')
+  .replace('data-lang="bn"', 'data-lang="bn" aria-pressed="true"')
+  .replace('data-filter="all"', 'data-filter="all" aria-pressed="true"');
 await writeFile(new URL('index.html', dist), pages ? index.replace('<html lang="bn">', '<html lang="bn" data-public-demo>') : index);
 for (const name of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
   await cp(new URL(`pdfjs-dist/${name}`, packages), new URL(`pdf-assets/${name}`, dist), { recursive: true });
@@ -105,6 +109,14 @@ await writeFile(new URL('vendor/translation/transformers.mjs', dist), transforme
   .replaceAll('"onnxruntime-web/webgpu"', '"./ort.mjs"')
   .replaceAll('"onnxruntime-common"', '"./ort.mjs"'));
 await cp(modelFolder, new URL(`translation-models/${modelName}/`, dist), { recursive: true });
+// Ship both fonts with the stylesheet so shaping runs once, without a fallback-font reflow.
+const stylesheet = new URL('src/styles.css', dist);
+let styles = await readFile(stylesheet, 'utf8');
+for (const name of ['inter', 'bengali']) {
+  const font = await readFile(new URL('fonts/' + name + '.woff2', dist));
+  styles = styles.replace('../fonts/' + name + '.woff2', 'data:font/woff2;base64,' + font.toString('base64'));
+}
+await writeFile(stylesheet, styles);
 const shell = ['./', 'manifest.webmanifest', 'fonts/inter.woff2', 'fonts/bengali.woff2',
   'assets/brand/worknest-64.png', 'assets/brand/worknest-192.png', 'assets/brand/worknest-512.png', 'assets/brand/worknest-maskable-512.png',
   ...(await readdir(new URL('src/', root))).map(name => `src/${name}`)];
@@ -115,7 +127,7 @@ for (const directory of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
   scannerAssets.push(...(await readdir(new URL(path, dist))).map(name => path + name));
 }
 const worker = await readFile(new URL('sw.js', root), 'utf8');
-const hash = createHash('sha256').update(worker).update(index).update(pages ? 'pages' : 'preview');
+const hash = createHash('sha256').update(worker).update(index).update(styles).update(pages ? 'pages' : 'preview');
 for (const path of ['package-lock.json', ...shell.filter(name => name !== './' && !name.startsWith('fonts/'))]) {
   hash.update(await readFile(new URL(path, root)));
 }
