@@ -337,12 +337,15 @@ export function mountScanner(root, { t, number, apply }) {
     });
   }
 
-  function startCorners() {
+  async function startCorners() {
     if (!page()) return;
-    editingCorners = true;
-    corners = page().corners.map(point => [...point]);
     original.src = urls.get(`${page().id}:source`) ?? URL.createObjectURL(page().source);
     urls.set(`${page().id}:source`, original.src);
+    // The magnifier needs decoded pixels even on the very first key press.
+    await original.decode();
+    cancel.signal.throwIfAborted();
+    editingCorners = true;
+    corners = page().corners.map(point => [...point]);
     find('[data-corrected]').hidden = true;
     find('.scanner-corner-tools').hidden = false;
     renderCorners();
@@ -439,7 +442,8 @@ export function mountScanner(root, { t, number, apply }) {
     },
     files: () => input('files').click(), photo: () => input('photo').click(), capture: () => camera.capture(),
     'signature-file': () => input('signature').click(),
-    corners: () => startCorners(), reset: () => { dirty = true; corners = fullCorners(); renderCorners(); },
+    corners: () => run(startCorners),
+    reset: () => { dirty = true; corners = fullCorners(); renderCorners(); },
     straighten() {
       if (!editingCorners || !validCorners(corners)) return report('scannerBadCorners', true);
       page().corners = corners;

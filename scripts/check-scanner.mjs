@@ -97,6 +97,7 @@ try {
   await action('corners').click();
   await page.locator('[data-corner="0"]').press('ArrowRight');
   await page.locator('.scanner-magnifier').waitFor();
+  assert.ok(await page.locator('[data-original]').evaluate(image => image.complete && image.naturalWidth > 0));
   await action('straighten').click();
   const preview = page.locator('[data-preview]');
   await page.waitForFunction(() => document.querySelector('[data-preview]').width > 300);
